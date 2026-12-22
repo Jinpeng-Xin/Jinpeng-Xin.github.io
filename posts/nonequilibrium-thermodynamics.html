@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>非平衡热力学发展与核心公式推导 | Jinpeng Xin</title>
+  <link rel="stylesheet" href="./pinn-adam-lbfgs.css">
+
+  <!-- KaTeX (LaTeX rendering, Computer Modern math font) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body,{
+      delimiters:[
+        {left:'$$',right:'$$',display:true},
+        {left:'\\[',right:'\\]',display:true},
+        {left:'$',right:'$',display:false},
+        {left:'\\(',right:'\\)',display:false}
+      ],
+      throwOnError:false
+    })"></script>
+
+  <style>
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      margin: 1.25rem 0 1.6rem;
+    }
+    .table-wrap .results-table {
+      margin: 0;
+    }
+    .eq-block {
+      margin: 1.45rem 0;
+      padding: 0.25rem 0;
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
+    .fig-block .fig-wrapper {
+      max-width: 540px;
+      margin: 0 auto;
+    }
+    .ref-list {
+      margin: 0.8rem 0 1.2rem;
+      padding-left: 1.55rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.48rem;
+    }
+    .ref-list li {
+      font-size: 0.86rem;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+    .ref-list li em {
+      color: var(--text);
+    }
+  </style>
+</head>
+<body>
+
+<div class="reading-progress" id="readingProgress"></div>
+
+<nav class="post-nav" id="postNav">
+  <a href="../index.html" class="post-nav-logo">
+    <img src="https://jinpeng-assets.oss-cn-beijing.aliyuncs.com/%E4%B8%AA%E4%BA%BA%E4%B8%BB%E9%A1%B5/%E5%9F%BA%E6%9C%AC%E5%9B%BE%E7%89%87/logo3.0.svg" alt="Jinpeng Xin">
+  </a>
+  <a href="../blog.html" class="post-nav-back">← 返回博客</a>
+</nav>
+
+<!-- ── Paper header ─────────────────────────────────────── -->
+<header class="paper-header">
+  <h1 class="paper-title">
+    非平衡热力学发展与核心公式推导
+    <span class="subtitle">从线性耦合倒易对称、局域平衡连续场到远离平衡耗散结构</span>
+  </h1>
+
+  <div class="paper-meta">
+    <span><strong>作者</strong>&nbsp;Jinpeng Xin</span>
+    <span><strong>日期</strong>&nbsp;2026 年 12 月 22 日</span>
+    <span><strong>地点</strong>&nbsp;同济大学</span>
+    <span><strong>关键词</strong>&nbsp;非平衡热力学 · Onsager 倒易关系 · 局域平衡公设 · 超熵产生 · 耗散结构</span>
+  </div>
+
+  <div class="abstract-wrapper">
+    <div class="abstract-label">Abstract</div>
+    <div class="abstract-text">
+      经典平衡态热力学以 Gibbs 微分基本关系与全局熵极大判据刻画准静态平衡终态，却不含时间演化尺度，亦无法仅凭宏观熵增不等式确定多通道交叉输运系数的对称关系。本文循历史演进与第一性原理推导脉络，系统梳理非平衡热力学的四重理论阶梯：首先由耦合热电输运实验与双微元守恒律引出双线性局域熵产生率及共轭广义驱动力；继而基于 Einstein–Boltzmann 约束熵涨落分布、涨落线性回归假设与微观时间反演可逆性，严格证明近平衡区的 Onsager–Casimir 倒易对称关系；随后引入随体物质导数与局域热力学平衡公设，联立多组分质量、动量与比内能守恒方程导出连续介质局域熵平衡场方程与封闭输运本构；最后围绕远离平衡参考定态将比熵展开至二阶变分，建立严格负定的二阶超熵 Lyapunov 泛函与 Glansdorff–Prigogine 超熵产生方程，从热力学层面阐明开放非线性系统分岔失稳并涌现宏观耗散结构的判据边界。
+    </div>
+  </div>
+</header>
+
+<!-- ── Two-column layout ──────────────────────────────────── -->
+<div class="paper-layout">
+
+  <!-- TOC -->
+  <aside class="toc-panel">
+    <div class="toc-header">Contents</div>
+    <nav class="toc-nav" id="tocNav">
+      <a class="toc-item" href="#s0" data-target="s0">
+        <span class="toc-dot"></span>
+        <span class="toc-num">符号</span>
+        <span class="toc-label">主要符号说明</span>
+      </a>
+      <a class="toc-item" href="#s1" data-target="s1">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 1</span>
+        <span class="toc-label">平衡态遗产与耦合难题</span>
+      </a>
+      <a class="toc-item" href="#s2" data-target="s2">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 2</span>
+        <span class="toc-label">涨落回归与倒易关系</span>
+      </a>
+      <a class="toc-item" href="#s3" data-target="s3">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 3</span>
+        <span class="toc-label">局域平衡与连续场熵</span>
+      </a>
+      <a class="toc-item" href="#s4" data-target="s4">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 4</span>
+        <span class="toc-label">远离平衡与耗散结构</span>
+      </a>
+      <a class="toc-item" href="#s5" data-target="s5">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 5</span>
+        <span class="toc-label">演进脉络与贡献评述</span>
+      </a>
+      <a class="toc-item" href="#s6" data-target="s6">
+        <span class="toc-dot"></span>
+        <span class="toc-num">文献</span>
+        <span class="toc-label">参考文献</span>
+      </a>
+    </nav>
+  </aside>
+
+  <main class="paper-main">
+
+    <section class="paper-section" id="s0">
+      <h2 class="section-heading">
+        <span class="section-num">符号</span>
+        <span class="section-title">主要符号说明</span>
+      </h2>
+
+      <h3 class="subsection-heading">宏观涨落与线性倒易理论符号</h3>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>符号</th><th>物理含义</th><th>量纲或约定</th></tr></thead>
+        <tbody>
+          <tr><td>$E, V, N$</td><td>孤立系统总能量、体积与总粒子数</td><td>守恒控制参量</td></tr>
+          <tr><td>$\alpha = (\alpha_1,\dots,\alpha_n)$</td><td>偏离热力学平衡态的宏观涨落状态向量</td><td>平衡态取 $\alpha = 0$</td></tr>
+          <tr><td>$\Gamma, M(\Gamma)$</td><td>微观相空间状态点与宏观粗粒化映射</td><td>$M(\Gamma)=\alpha$ 定义相容微观态集合</td></tr>
+          <tr><td>$S(\alpha), S_0$</td><td>约束宏观熵与平衡态最大熵</td><td>$S_0 = S(0) \ge S(\alpha)$</td></tr>
+          <tr><td>$W(\alpha)$</td><td>与宏观态 $\alpha$ 相容的微观状态数</td><td>满足 $S = k_B \ln W$</td></tr>
+          <tr><td>$k_B$</td><td>Boltzmann 常数</td><td>$1.380649\times 10^{-23}\ \mathrm{J/K}$</td></tr>
+          <tr><td>$X_k$</td><td>与涨落分量 $\alpha_k$ 共轭的广义热力学力</td><td>$X_k = \partial S/\partial \alpha_k$，平衡时 $X_k(0)=0$</td></tr>
+          <tr><td>$f(\alpha), C$</td><td>平衡态涨落联合概率密度与归一化常数</td><td>$\int f(\alpha)\,d\alpha = 1$</td></tr>
+          <tr><td>$\langle \cdot \rangle$</td><td>平衡态等时系综平均算子</td><td>$\langle A\rangle = \int A(\alpha)f(\alpha)\,d\alpha$</td></tr>
+          <tr><td>$\delta_{ik}$</td><td>Kronecker 符号</td><td>$i=k$ 为 $1$，$i\ne k$ 为 $0$</td></tr>
+          <tr><td>$\dot{\alpha}_i, L_{ik}$</td><td>涨落平均回归速率与 Onsager 唯象系数矩阵</td><td>$\dot{\alpha}_i = \sum_k L_{ik}X_k$</td></tr>
+          <tr><td>$C_{ij}(\tau), \tau$</td><td>时间滞后互相关函数与滞后时间间隔</td><td>$C_{ij}(\tau) = \langle \alpha_i(0)\alpha_j(\tau)\rangle$</td></tr>
+          <tr><td>$\mathbf{B}, \varepsilon_i$</td><td>外加磁场强度与变量时间反演宇称因子</td><td>偶变量 $\varepsilon_i = +1$，奇变量 $\varepsilon_i = -1$</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 class="subsection-heading">连续介质局域平衡与场方程符号</h3>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>符号</th><th>物理含义</th><th>量纲或张量阶</th></tr></thead>
+        <tbody>
+          <tr><td>$\mathbf{r}, t$</td><td>空间坐标矢量与时间</td><td>$\mathbf{r}\in\mathbb{R}^3$，$t\in\mathbb{R}$</td></tr>
+          <tr><td>$\partial_t, \frac{d}{dt}$</td><td>固定空间点时间偏导数与随体物质导数算子</td><td>$\partial_t := \frac{\partial}{\partial t}$，$\frac{d}{dt} = \partial_t + \mathbf{v}\cdot\nabla$，$\mathrm{s^{-1}}$</td></tr>
+          <tr><td>$s, u$</td><td>单位质量比熵与单位质量比内能</td><td>$\mathrm{J/(kg\cdot K)}$ 与 $\mathrm{J/kg}$</td></tr>
+          <tr><td>$\rho, v$</td><td>连续体总质量密度与单位质量比容</td><td>$v = 1/\rho$，$\mathrm{kg/m^3}$ 与 $\mathrm{m^3/kg}$</td></tr>
+          <tr><td>$\rho_k, c_k$</td><td>第 $k$ 组分质量密度与质量分数</td><td>$c_k = \rho_k/\rho$，$\sum_k c_k = 1$</td></tr>
+          <tr><td>$\mathbf{v}(\mathbf{r},t)$</td><td>多组分质心平均流速场</td><td>$\rho\mathbf{v} = \sum_k \rho_k \mathbf{v}_k$，一阶矢量，$\mathrm{m/s}$</td></tr>
+          <tr><td>$T, p, \mu_k$</td><td>局域绝对温度、热力学静压强与第 $k$ 组分单位质量化学势</td><td>$\mathrm{K}$、$\mathrm{Pa}$ 与 $\mathrm{J/kg}$</td></tr>
+          <tr><td>$\mathbf{J}_k$</td><td>第 $k$ 组分相对质心流速的扩散质量通量</td><td>$\mathbf{J}_k = \rho_k(\mathbf{v}_k-\mathbf{v})$，$\sum_k \mathbf{J}_k = 0$，$\mathrm{kg/(m^2\cdot s)}$</td></tr>
+          <tr><td>$J_r, \nu_{kr}$</td><td>第 $r$ 个化学反应体积速率与质量计量系数</td><td>产物为正、反应物为负，$\sum_k \nu_{kr}=0$</td></tr>
+          <tr><td>$P, \mathbf{I}, \Pi$</td><td>总压力张量、二阶单位张量与粘性应力张量</td><td>$P = p\mathbf{I} + \Pi$，二阶张量，$\mathrm{Pa}$</td></tr>
+          <tr><td>$\mathbf{b}$</td><td>重力等组分无关的单位质量体积力</td><td>一阶矢量，$\mathrm{m/s^2}$</td></tr>
+          <tr><td>$P:\nabla\mathbf{v}$</td><td>二阶张量双点积表征的单位体积应力功率</td><td>$\sum_{\alpha,\beta} P_{\alpha\beta}\partial_\alpha v_\beta$，$\mathrm{W/m^3}$</td></tr>
+          <tr><td>$\mathbf{J}_q$</td><td>非对流总能流矢量</td><td>一阶矢量，$\mathrm{W/m^2}$</td></tr>
+          <tr><td>$A_r$</td><td>第 $r$ 个化学反应的化学亲和势</td><td>$A_r = -\sum_k \nu_{kr}\mu_k$，$\mathrm{J/kg}$</td></tr>
+          <tr><td>$\mathbf{J}_s, \sigma$</td><td>非对流局域熵通量矢量与单位体积局域熵产生率</td><td>$\mathrm{W/(m^2\cdot K)}$ 与 $\mathrm{W/(m^3\cdot K)}$</td></tr>
+          <tr><td>$J_i, X_i$</td><td>连续场一般不可逆通量与共轭广义热力学力</td><td>$\sigma = \sum_i J_i X_i \ge 0$</td></tr>
+          <tr><td>$\dot{\varepsilon}, \eta, \zeta$</td><td>对称应变率张量、剪切粘度与体粘度</td><td>$\eta,\zeta \ge 0$，$\mathrm{Pa\cdot s}$</td></tr>
+          <tr><td>$\kappa$</td><td>导热系数</td><td>$\mathrm{W/(m\cdot K)}$</td></tr>
+          <tr><td>$\mathrm{Kn}, \ell, L$</td><td>Knudsen 数、分子平均自由程与宏观特征尺度</td><td>$\mathrm{Kn} = \ell/L$</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 class="subsection-heading">远离平衡超熵与稳定性判据符号</h3>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>符号</th><th>物理含义</th><th>量纲或约定</th></tr></thead>
+        <tbody>
+          <tr><td>$s^0, u^0, v^0, c_k^0$</td><td>参考非平衡定态的比热力学量空间分布</td><td>定常参考态基准</td></tr>
+          <tr><td>$\delta u, \delta v, \delta c_k$</td><td>围绕参考非平衡定态的微小局域状态扰动</td><td>$\delta u = u - u^0$ 等</td></tr>
+          <tr><td>$\delta T, \delta p, \delta\mu_k$</td><td>围绕参考非平衡定态的强度量局域扰动</td><td>$\delta T = T - T^0$ 等</td></tr>
+          <tr><td>$\delta^2 s, \delta^2 S$</td><td>单位质量二阶超熵与全空间二阶超熵泛函</td><td>$\delta^2 S = \int_V \rho\,\delta^2 s\,dV &lt; 0$</td></tr>
+          <tr><td>$c_v, \chi_T, v_k$</td><td>单位质量定容比热容、等温压缩系数与第 $k$ 组分偏比容</td><td>热力学稳定性要求 $c_v &gt; 0, \chi_T &gt; 0$</td></tr>
+          <tr><td>$P$</td><td>全空间总熵产生率泛函</td><td>$P = \int_V \sigma\,dV$</td></tr>
+          <tr><td>$\delta J_\rho, \delta X_\rho$</td><td>相对于非平衡定态的扰动通量与扰动广义力</td><td>$\sum_\rho \delta J_\rho\,\delta X_\rho$ 为超熵产生</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <section class="paper-section" id="s1">
+      <h2 class="section-heading">
+        <span class="section-num">§ 1</span>
+        <span class="section-title">平衡态遗产与线性耦合难题</span>
+      </h2>
+
+      <p>19 世纪中叶，Clausius (1850, 1865) 在 Carnot (1824) 可逆热机循环理论的基础上引入状态函数熵 $S$，确立了经典热力学第一定律与第二定律，指出孤立系统的总熵在一切实际过程中单调不减并在热力学平衡态达到极大值。Gibbs (1876–1878) 在 <em>On the Equilibrium of Heterogeneous Substances</em> 中进一步引入化学势 $\mu_k$ 与各组分物质的量 $N_k$，将热传递、体积功与多相化学组分迁移统一纳入微分基本关系：</p>
+
+      <div class="eq-block">
+$$
+dU = T\,dS - p\,dV + \sum_k \mu_k\,dN_k, \tag{1}
+$$
+      </div>
+
+      <p>其中 $U$ 为系统内能，$T$ 为绝对温度，$p$ 为热力学静压强，$V$ 为系统体积；式 (1) 表明均匀平衡态系统的总熵 $S$ 是由广延状态变量 $(U, V, N_1, \dots, N_m)$ 唯一确定的状态函数。式 (1) 奠定了多组分平衡态热力学的严密变分判据，但经典平衡热力学本质上属于“热静力学”，其核心方程仅比较准静态初末平衡态或给出整体不可逆不等式 $dS \ge \delta Q/T$，并不显含时间变量 $t$。</p>
+
+      <p>以两块分别处于 $400\ \mathrm{K}$ 与 $300\ \mathrm{K}$ 的铜块通过细金属杆连接并置于绝热容器内为例，式 (1) 与熵增原理能够精确算出充分长时间后两块铜达到的共同平衡温度以及全过程的总熵增量，并断定热量只能自发由高温端流向低温端，却无法回答在当前温差下每秒钟究竟有多少焦耳热量流过金属杆横截面。一旦系统内部存在有限的空间梯度并伴随真实的流动与耗散，问题便从静态极值跨入了随时间演化的不可逆输运范畴。</p>
+
+      <p>在 19 世纪中后期的实验研究中，物理学家首先针对单一物理通道建立了经验线性输运定律：仅存在温度梯度时，热流密度正比于温度负梯度，即 Fourier 导热定律；仅存在电势梯度时，电流密度正比于电场强度，即 Ohm 导电定律；仅存在浓度梯度时，溶质扩散通量正比于浓度负梯度，即 Fick 扩散定律。然而在真实物质体系中，不同输运过程往往依托同一批微观载流子，只要系统内同时存在两类以上宏观梯度，一个物理通道的驱动力便会跨通道激发出另一个物理通道的通量，这就是不可逆过程的交叉耦合现象。</p>
+
+      <p>以最典型的金属热电偶导线为例，借用现代固体物理的微观载流子图像可以直观建立“两个耦合线性过程”的物理绘景。取一段成分均匀的金属直导线，金属内部的传导电子既携带负电荷又携带热运动动能。若保持导线两端温度完全相同而施加电势差，自由电子在电场力牵引下定向漂移，形成常规 Ohm 电流。反之，若将导线两端电势短接使外加电压为零，却对左端持续加热至高温 $T + \Delta T$、将右端冷却至低温 $T$，左端高温区的自由电子热运动速率显著高于右端低温区电子，单位时间内由热端向冷端随机扩散的电子数便多于冷端向热端回流的电子数；即便整段导线没有接入任何电池，仅凭两端温差就能驱动定向净电流，或者在开路条件下将电子持续推向冷端堆积直至建立起可测量的温差电动势，这一温差驱动电流或电势的现象即 Seebeck 热电效应。再看同一根导线的反向耦合：若将两种不同金属焊接成串联回路并置于均匀恒温环境中，随后接入电池驱动恒定电流穿过焊点，由于两种金属内单位电荷输运所平均携带的热能不同，自由电子跨越界面时必须向焊点晶格吸收或释放热量才能匹配新介质的载流子能级，从而在完全没有温度梯度的条件下仅凭电场驱动便产生了跨界面的可逆吸放热热流，这一电势差驱动热流的现象即 Peltier 效应。由此可见，金属导体中的电荷输运与热量输运并非两套彼此隔离的管道，而是由同一群传导电子同时承载的耦合输运。与之类似，在混合溶液或电解质中，温度梯度可驱动溶质定向迁移产生浓度差即 Soret 热扩散效应，浓度梯度反过来也能驱动热流即 Dufour 效应；在多孔介质中，压强差驱动液体流过带电孔隙会产生流动电势，外加电压反过来也能拖动孔隙液体发生电渗流。</p>
+
+      <p>在 19 世纪的实验研究中，Seebeck 效应通常用开路无电流条件下单位温差建立的电势差即温差电动势率 $S_{\mathrm{Seebeck}}$ 度量，Peltier 效应通常用等温条件下单位电流穿过界面所伴随的吸放热功率即 Peltier 系数 $\Pi$ 度量。表面上看，这两个参数分别来自“只施温差不供电测电压”与“只通电流不设温差测热量”两套截然不同的实验，二者之间似乎并无必然的数量联系。然而 Thomson (1854) 在分析热电偶回路时发现，Peltier 系数与 Seebeck 系数之间满足精确的比例关系 $\Pi = T\,S_{\mathrm{Seebeck}}$；此后 Helmholtz (1879) 在分析多孔隔膜两侧压强差驱动流动电流与电势差驱动电渗流时，同样发现了两类反向交叉系数之间的定量对称规律。为了从理论上解释 $\Pi = T\,S_{\mathrm{Seebeck}}$，当时既无统计力学工具，Thomson 只能借用 Carnot 可逆循环思想：他尝试把导线中同时发生的焦耳发热与不可逆热传导人为搁置，假想热电交叉转换本身是一套可单独剥离出来的准可逆循环并令其循环净热温比积分为零，由此推导出上述开尔文热电关系。</p>
+
+      <p>但 Thomson 本人在 1854 年论文中便坦承这一剥离只能作为热力学两大定律之外的独立假设，无法从经典热力学中严格证出；随后 Boltzmann (1887) 更从宏观上指出了这一假想可逆极限在物理上的根本矛盾：焦耳发热功率 $I^2 R$ 与电流平方成正比，虽可通过令电流 $I$ 趋于无穷小来压低，但不可逆 Fourier 导热功率正比于导线截面积与长度之比 $A/L$，而导线电阻 $R$ 却反比于 $A/L$——若把导线做细做长以阻断不可逆漏热，电阻与焦耳耗散便急剧发散；若把导线做粗做短以消除电阻耗散，不可逆导热漏热又急剧发散。因此在任何真实导体材料中，绝不存在一种几何尺寸或实验极限能同时关掉焦耳发热与热传导而实现真正可逆的热电卡诺循环。</p>
+
+      <p>进入 20 世纪后，随着 Clausius 熵理论、Gibbs 化学势方程与 Rayleigh 耗散函数思想的汇合，物理学家逐步认识到：要把热电、热扩散、电渗等物理量纲各异的交叉输运现象纳入同一套数学框架，不能直接拿电势梯度、温度梯度或压强梯度等日常经验梯度硬拼，而必须先回到式 (1) 计算系统内部每秒因不可逆过程新制造出多少熵。</p>
+
+      <p>这里首先遇到一个基本概念问题：式 (1) 中的总熵 $S$ 原本是针对温度与电势处处均匀的平衡态块体定义的；当一根金属导线左热右冷、左端高电势右端低电势时，整根导线并不存在单一的全局温度 $T$，该如何定义它的熵？物理上的自然处理是将非均匀导线沿长度方向切分为许多极薄的微元小段：只要每一小段足够薄，段内温度与电势的空间起伏微乎其微，这一小段自身就近似处于局部平衡态，拥有明确定义的“局域熵”（local entropy），整根导线的总熵便是各微元局域熵的空间累加之和。</p>
+
+      <p>借助这一局域熵图像，无需任何量纲猜测，仅由式 (1) 与能量守恒、电荷守恒定律即可从第一性原理严格导出双线性乘积形式的局域熵产生率。在刚性均匀金属导线内部取左右相邻、横截面积均为 $A$、中心间距为 $\Delta x$ 的两小段微元 $L$ 与 $R$，其局部绝对温度与电势分别为 $(T_L, \phi_L)$ 与 $(T_R, \phi_R)$。由于固体导线体积不变即 $dV = 0$，向电势为 $\phi$ 的微元输入微量电荷 $dQ$ 会伴随输入电势能 $\phi\,dQ$，将式 (1) 中的组分化学势项写为电势与电荷乘积后，微元总能量微分满足 $dE = T\,dS + \phi\,dQ$。移项即可写出左右两微元各自的局域熵微分关系：</p>
+
+      <div class="eq-block">
+$$
+dS_L = \frac{1}{T_L}\,dE_L - \frac{\phi_L}{T_L}\,dQ_L,
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+dS_R = \frac{1}{T_R}\,dE_R - \frac{\phi_R}{T_R}\,dQ_R.
+$$
+      </div>
+
+      <p>设在微小时间 $dt$ 内，两微元先视作与外界绝热绝缘的相邻对，仅通过中间交界面相互交换能量与电荷，记由左微元流向右微元的总能量流率为 $I_E$、电流强度为 $I_e$。依据总能量守恒与电荷守恒，左微元减少的能量与电荷精确等于右微元增加的能量与电荷：</p>
+
+      <div class="eq-block">
+$$
+-\frac{dE_L}{dt} = \frac{dE_R}{dt} = I_E,
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+-\frac{dQ_L}{dt} = \frac{dQ_R}{dt} = I_e.
+$$
+      </div>
+
+      <p>将上述两条守恒式代入两微元总熵 $S = S_L + S_R$ 的时间变化率并提取公因式，可得：</p>
+
+      <div class="eq-block">
+$$
+\frac{dS}{dt} = \frac{dS_L}{dt} + \frac{dS_R}{dt} = I_E\left(\frac{1}{T_R} - \frac{1}{T_L}\right) + I_e\left(\frac{\phi_L}{T_L} - \frac{\phi_R}{T_R}\right).
+$$
+      </div>
+
+      <p>进一步审视跨界面流动的总能量流率 $I_E$：它既包含纯粹由晶格振动与电子无规则热运动传递的传导热流 $I_q$，也包含电流 $I_e$ 离开电势 $\phi_L$ 时顺带携出的电势能功率 $\phi_L I_e$，即满足能量流分解 $I_E = I_q + \phi_L I_e$。将该分解式代入上式右端第一项展开，可以发现其中的 $-\frac{\phi_L I_e}{T_L}$ 与后面第二项中的 $+\frac{\phi_L I_e}{T_L}$ 正负精确抵消，化简为完全由传导热流 $I_q$ 与电流 $I_e$ 表达的产熵率：</p>
+
+      <div class="eq-block">
+$$
+\frac{dS}{dt} = I_q\left(\frac{1}{T_R} - \frac{1}{T_L}\right) + I_e\,\frac{\phi_L - \phi_R}{T_R}.
+$$
+      </div>
+
+      <p>现在将单位体积、单位时间内由微元间不可逆输运新生成的熵定义为局域熵产生率（local entropy production rate）$\sigma$。将上式两端同除以过渡区体积 $\Delta V = A\,\Delta x$，记单位截面积电流密度为 $J_1 = I_e / A$、单位截面积热流密度为 $J_2 = I_q / A$，并令微元间距 $\Delta x \to 0$ 取连续空间极限：此时 $T_R \to T$，$(\phi_L - \phi_R)/\Delta x \to -\partial\phi/\partial x$，而 $(1/T_R - 1/T_L)/\Delta x \to \partial(1/T)/\partial x = -(1/T^2)\partial T/\partial x$。写成三维空间梯度记号，便直接得到：</p>
+
+      <div class="eq-block">
+$$
+\sigma := \lim_{\Delta V \to 0}\frac{1}{\Delta V}\frac{dS}{dt} = J_1\!\left(-\frac{\nabla\phi}{T}\right) + J_2\,\nabla\!\left(\frac{1}{T}\right) = J_1\!\left(-\frac{\nabla\phi}{T}\right) + J_2\!\left(-\frac{\nabla T}{T^2}\right) = J_1 X_1 + J_2 X_2,
+$$
+      </div>
+
+      <p>其中 $\sigma$ 国际单位为 $\mathrm{W/(m^3\cdot K)}$，$X_1 = -\nabla\phi/T$ 与 $X_2 = \nabla(1/T) = -\nabla T/T^2$ 即由熵产生率唯一确定的、分别与电流密度 $J_1$ 和热流密度 $J_2$ 共轭配对的广义热力学驱动力。</p>
+
+      <p>明确了共轭驱动力 $X_1, X_2$ 的定义后，近平衡区的线性耦合方程便可顺理成章地写出。在完全热力学平衡态下，空间各处电势均匀且温度均匀，即 $X_1 = 0$、$X_2 = 0$，此时无任何净电流与净热流，$J_1 = 0$、$J_2 = 0$。当外加电势梯度与温度梯度不太剧烈、系统处于偏离平衡不远的近平衡区时，将通量 $J_1(X_1, X_2)$ 与 $J_2(X_1, X_2)$ 在平衡点 $(0,0)$ 处对共轭驱动力作一阶线性泰勒展开，即得到耦合线性唯象方程组及其矩阵表示：</p>
+
+      <div class="eq-block">
+$$
+\begin{cases}
+J_1 = L_{11}X_1 + L_{12}X_2, \\
+J_2 = L_{21}X_1 + L_{22}X_2,
+\end{cases}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\begin{pmatrix}
+J_1 \\
+J_2
+\end{pmatrix}
+=
+\begin{pmatrix}
+L_{11} &amp; L_{12} \\
+L_{21} &amp; L_{22}
+\end{pmatrix}
+\begin{pmatrix}
+X_1 \\
+X_2
+\end{pmatrix},
+$$
+      </div>
+
+      <p>其中 $L_{ij}$ 为线性唯象输运系数：主对角元素 $L_{11}$ 与 $L_{22}$ 分别刻画等温下的常规 Ohm 导电与等电势下的常规 Fourier 导热，非对角交叉元素 $L_{12}$ 与 $L_{21}$ 则分别刻画热驱动力激发电流的 Seebeck 耦合与电驱动力激发热流的 Peltier 耦合。将矩阵方程与前述两个实验系数的测量条件逐一对照：在均匀恒温条件下令 $\nabla T = 0$ 即 $X_2 = 0$，热流与电流之比给出 Peltier 系数；在开路断流条件下令 $J_1 = 0$，由第一行方程 $L_{11}(-\nabla\phi/T) + L_{12}(-\nabla T/T^2) = 0$ 解出单位温度梯度建立的反向电势梯度给出 Seebeck 系数：</p>
+
+      <div class="eq-block">
+$$
+\Pi := \left.\frac{J_2}{J_1}\right|_{\nabla T = 0} = \frac{L_{21}}{L_{11}},
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+S_{\mathrm{Seebeck}} := -\left.\frac{\nabla\phi}{\nabla T}\right|_{J_1 = 0} = \frac{1}{T}\frac{L_{12}}{L_{11}}.
+$$
+      </div>
+
+      <p>对比上面两式立刻可以看出，Thomson 在 1854 年发现的实验关系 $\Pi = T\,S_{\mathrm{Seebeck}}$，代入消去温度因子 $T$ 与主对角电导系数 $L_{11}$ 后，在代数上精确等价于唯象矩阵的对称等式 $L_{21} = L_{12}$；Helmholtz 在电渗与流动电流实验中发现的交叉关系，在按局域熵产生率配对体积通量与电流密度后同样化归为 $L_{21} = L_{12}$。反过来看，倘若不按局域熵产生率 $\sigma = J_1 X_1 + J_2 X_2$ 选取共轭力，而是直接拿日常习惯的 $-\nabla\phi$ 与 $-\nabla T$ 列写矩阵，Seebeck 表达式中的 $1/T$ 因子就无法与 $\Pi = T\,S_{\mathrm{Seebeck}}$ 中的 $T$ 抵消，两个反向交叉系数便会相差一个温度 $T$ 倍而丧失矩阵对称性。</p>
+
+      <p>那么，既然按局域熵产生率配对后实验普遍呈现 $L_{12} = L_{21}$，能否绕开 Thomson 有瑕疵的准可逆剥离假设，直接用宏观热力学第二定律 $\sigma \ge 0$ 把 $L_{12} = L_{21}$ 证明出来？Boltzmann 与 Rayleigh 等人的严格检验给出了否定回答。将上述矩阵方程代入双通道熵产生率 $\sigma = J_1 X_1 + J_2 X_2 \ge 0$，仅要求二次型在任意驱动力 $X_1, X_2$ 下恒非负：</p>
+
+      <div class="eq-block">
+$$
+\sigma = L_{11}X_1^2 + (L_{12} + L_{21})X_1 X_2 + L_{22}X_2^2 \ge 0, \tag{2a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+L_{11}\ge 0,\qquad L_{22}\ge 0,\qquad 4L_{11}L_{22} - (L_{12} + L_{21})^2 \ge 0, \tag{2b}
+$$
+      </div>
+
+      <p>其中 $J_1, J_2$ 为不可逆通量，$X_1, X_2$ 为共轭热力学力，$L_{ij}$ 为线性唯象系数。不妨取一组具体反对称参数 $L_{11} = 2$、$L_{22} = 2$、$L_{12} = 1$、$L_{21} = -1$ 代入式 (2) 检验，可得：</p>
+
+      <div class="eq-block">
+$$
+\sigma = 2X_1^2 + (1 - 1)X_1 X_2 + 2X_2^2 = 2X_1^2 + 2X_2^2 \ge 0,
+$$
+      </div>
+
+      <p>该二次型对任意 $X_1, X_2$ 均严格满足宏观热力学第二定律，但 $L_{12}$ 与 $L_{21}$ 一正一负、完全不等。这清晰说明宏观熵增不等式只能限制交叉系数对称和 $L_{12} + L_{21}$ 的绝对值上限，而对反对称差值 $L_{12} - L_{21}$ 毫无约束。</p>
+
+      <p>要真正跨越这一理论鸿沟证明 $L_{12} = L_{21}$，必须跳出纯宏观公理体系，回到微观粒子碰撞动力学与统计力学涨落理论之中寻找对称性的物理根源。</p>
+    </section>
+    <section class="paper-section" id="s2">
+      <h2 class="section-heading">
+        <span class="section-num">§ 2</span>
+        <span class="section-title">近平衡涨落回归与倒易关系</span>
+      </h2>
+
+      <h3 class="subsection-heading">2.1 孤立系宏观涨落与约束熵分布</h3>
+
+      <p>既然宏观唯象方程本身不包含交叉对称信息，Onsager (1931) 在 <em>Reciprocal Relations in Irreversible Processes</em> 上下两篇论文中彻底摒弃了 Thomson 与 Helmholtz 的人为准可逆剥离假设，转而考察孤立系统在热力学平衡态附近的微观自发涨落。</p>
+
+      <p>为直观理解什么是平衡态涨落，不妨设想一个外壁完全刚性绝热、总能量 $E$、总体积 $V$ 与总粒子数 $N$ 严格固定的孤立双室容器，左右两室之间隔有一道允许热量与自由电子穿过的导热导电薄壁。从纯宏观视角看，放置足够长时间后左右两室温度处处相等、电势处处相等，系统静止在最大熵平衡态 $S_0$ 上不再变化。但放大到微观粒子尺度看，两室内部数以 $10^{23}$ 计的分子与电子仍在永不停歇地高速热运动并随机穿过隔板；在任意瞬间，完全出于碰撞的偶然性，左室可能恰好比平衡均值多涌入几个高动能粒子从而出现微小的内能偏离 $\alpha_1 = \Delta U_L$，也可能恰好比平衡均值多留驻几个电子从而出现微小的电荷偏离 $\alpha_2 = \Delta Q_L$。这种无需外部驱动、在平衡态附近自发涌现又迅速消退的微小宏观偏离，就是热力学涨落。</p>
+
+      <p>Boltzmann (1877) 建立了宏观熵与微观相容状态数之间的对数统计关系，Einstein (1910) 则将该关系逆向运用，指出某个偏离平衡的宏观涨落态之所以出现概率极低，正是因为能够凑出该偏离态的微观粒子排列方式远少于均匀平衡态。沿此脉络，用 $n$ 维向量 $\alpha$ 统一记录孤立系统偏离宏观平衡态的一组粗粒化宏观观测量，其共轭广义热力学力 $X_k$ 与平衡态等时系综平均算子 $\langle \cdot \rangle$ 分别定义为：</p>
+
+      <div class="eq-block">
+$$
+\alpha = (\alpha_1,\dots,\alpha_n)\in\mathbb{R}^n, \tag{3a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+X_k = \frac{\partial S}{\partial \alpha_k}, \tag{3b}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\langle A\rangle = \int_{\mathbb{R}^n} A(\alpha)f(\alpha)\,d\alpha, \tag{3c}
+$$
+      </div>
+
+      <p>其中 $\alpha = 0$ 对应完全均匀的宏观平衡态，$d\alpha = d\alpha_1\cdots d\alpha_n$ 为涨落空间体积元；想象同时制备无穷多个总能量 $E$、总体积 $V$ 与总粒子数 $N$ 完全相同的孤立系统副本，在同一时刻快照读取每个副本的宏观偏离值，$f(\alpha)$ 即副本状态落在 $\alpha$ 附近的联合概率密度，由于被积量中的物理量取自同一瞬间，故 $\langle \alpha_i X_k\rangle$ 称为等时统计平均。为了在偏离平衡的涨落态 $\alpha \ne 0$ 上严格定义式 (3) 中的宏观熵 $S(\alpha)$，记 $\Gamma$ 为系统全部微观粒子的位置与动量构成的微观相空间状态点，记 $M(\Gamma) = \alpha$ 为由微观粒子状态计算出宏观读数 $\alpha$ 的粗粒化映射。由于数以万亿计的不同微观粒子排布都能给出完全相同的宏观读数 $\alpha$，约束宏观熵 $S(\alpha)$ 即定义为在固定总参量 $E, V, N$ 且宏观读数锁定为 $M(\Gamma) = \alpha$ 的条件下相容微观态集合所对应的熵值：</p>
+
+      <div class="eq-block">
+$$
+S(\alpha) = \max_{\Gamma:\,M(\Gamma)=\alpha} S_{\mathrm{micro}}(\Gamma) = k_B \ln W(\alpha) + \mathrm{const.}, \tag{4}
+$$
+      </div>
+
+      <p>其中 $W(\alpha)$ 为与宏观读数 $\alpha$ 相容的微观状态数，$k_B$ 为 Boltzmann 常数，$\mathrm{const.}$ 为与 $\alpha$ 无关的加性常数。从几何图像上看，均匀平衡态 $\alpha = 0$ 兼容的微观排列数 $W(0)$ 压倒性地最多，故 $S(\alpha)$ 在状态空间中构成一座以 $\alpha = 0$ 为全局最高峰 $S_0 = S(0)$ 的光滑山峰：山顶极值处斜率为零即 $X_k(0) = 0$；一旦随机碰撞使系统滑向山坡 $\alpha \ne 0$，全微分 $dS = \sum_k X_k\,d\alpha_k$ 中的熵坡度 $X_k = \partial S/\partial \alpha_k$ 便指向山顶极大值方向，充当将系统拉回平衡态的广义热力学恢复力。</p>
+
+      <p>依据孤立系统的微正则等概率原理，所有相容微观态出现的可能性均等，因而宏观涨落态 $\alpha$ 出现的概率密度 $f(\alpha)$ 正比于该宏观态包含的微观状态数 $W(\alpha)$。将其与式 (4) 的 Boltzmann 熵关系联立消去 $W(\alpha)$，得到连续变量下约束熵与涨落概率密度的对数关系：</p>
+
+      <div class="eq-block">
+$$
+S(\alpha) = k_B \ln f(\alpha) + \mathrm{const.}, \tag{5}
+$$
+      </div>
+
+      <p>将式 (5) 改写为指数形式，并利用全空间总概率为 $1$ 的归一化条件 $\int_{\mathbb{R}^n} f(\alpha)\,d\alpha = 1$ 确定比例系数，即得 Einstein–Boltzmann 涨落概率分布：</p>
+
+      <div class="eq-block">
+$$
+f(\alpha) = C\exp\!\left[\frac{S(\alpha)}{k_B}\right], \tag{6a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+C = \left[\int_{\mathbb{R}^n}\exp\!\left(\frac{S(\alpha)}{k_B}\right)d\alpha\right]^{-1}, \tag{6b}
+$$
+      </div>
+
+      <p>其中归一化常数 $C$ 已对全体涨落空间积分完毕，是一个不依赖于任何涨落分量 $\alpha_k$ 的定值，故后续对 $\alpha_k$ 求偏导时恒有 $\partial C/\partial \alpha_k = 0$。</p>
+
+      <h3 class="subsection-heading">2.2 涨落与广义力的等时统计恒等式</h3>
+
+      <p>在引入任何时间演化假设之前，仅由式 (6) 的静态涨落分布即可严格算出任意涨落位移 $\alpha_i$ 与任意恢复力 $X_k$ 在同一时刻的平均乘积。对式 (6a) 关于 $\alpha_k$ 求偏导，利用指数函数求导法则并代入式 (3b) 中广义力定义 $X_k = \partial S/\partial \alpha_k$，可将概率密度与广义力的乘积直接改写为概率密度自身的导数：</p>
+
+      <div class="eq-block">
+$$
+\frac{\partial f}{\partial \alpha_k} = f\cdot\frac{1}{k_B}\frac{\partial S}{\partial \alpha_k} = \frac{1}{k_B}f X_k,
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+f X_k = k_B\frac{\partial f}{\partial \alpha_k}. \tag{7}
+$$
+      </div>
+
+      <p>将式 (7) 右端代入式 (3) 定义的等时统计平均 $\langle \alpha_i X_k\rangle$，随后保持其余 $n-1$ 个涨落分量不动，单独对第 $k$ 个积分变量 $\alpha_k$ 施行分部积分：</p>
+
+      <div class="eq-block">
+$$
+\langle \alpha_i X_k\rangle = \int_{\mathbb{R}^n} \alpha_i X_k f\,d\alpha = k_B\int_{\mathbb{R}^n} \alpha_i\frac{\partial f}{\partial \alpha_k}\,d\alpha = k_B\left(\left[\alpha_i f\right]_{-\infty}^{+\infty} - \int_{\mathbb{R}^n}\frac{\partial \alpha_i}{\partial \alpha_k}f\,d\alpha\right). \tag{8}
+$$
+      </div>
+
+      <p>由于严重偏离平衡态的极端大涨落会使宏观熵 $S(\alpha)$ 急剧跌落，指数概率密度 $f(\alpha)$ 在 $|\alpha_k|\to\infty$ 时以远快于幂函数的速率衰减至零，故式 (8) 右端的无穷远边界项 $\left[\alpha_i f\right]_{-\infty}^{+\infty}$ 恒等于零；同时各独立坐标满足偏导数关系 $\partial \alpha_i/\partial \alpha_k = \delta_{ik}$，再结合总概率归一化 $\int_{\mathbb{R}^n} f\,d\alpha = 1$，式 (8) 直接化简为涨落–力等时统计恒等式：</p>
+
+      <div class="eq-block">
+$$
+\langle \alpha_i X_k\rangle = -k_B \delta_{ik}, \tag{9}
+$$
+      </div>
+
+      <p>其中 $\delta_{ik}$ 为 Kronecker 符号。式 (9) 给出了十分清晰的物理图像：当 $i = k$ 时，$\langle \alpha_i X_i\rangle = -k_B &lt; 0$ 之所以恒带负号，是因为每当某个宏观量向正方向涨落即 $\alpha_i &gt; 0$ 时，位于熵山峰斜坡上的恢复力 $X_i = \partial S/\partial \alpha_i$ 必定指向负方向将其往回拉，反之当 $\alpha_i &lt; 0$ 时恢复力必为 $X_i &gt; 0$，涨落偏离与自身恢复力始终反向，二者乘积的系综平均恰为普适热能尺度 $-k_B$；当 $i \ne k$ 时，$\langle \alpha_i X_k\rangle = 0$ 则表明在同一瞬间，即便不同通道的涨落量 $\alpha_i$ 与 $\alpha_k$ 之间存在静态关联，第 $i$ 通道的瞬时偏离幅度与第 $k$ 通道的瞬时恢复力在统计上也严格正交不相关。值得强调的是，许多简化推导预先把 $S(\alpha)$ 近似为二次抛物面即高斯分布假定，而上述分部积分仅依赖 Boltzmann 熵–概率关系、大涨落概率趋零与概率归一化，完全无需预先假定高斯近似。</p>
+
+      <h3 class="subsection-heading">2.3 微观可逆性与倒易对称证明</h3>
+
+      <p>单靠同一时刻的静态恒等式 (9) 仍不足以约束输运系数，因为 $L_{jk}$ 刻画的是状态随时间的衰减快慢 $\dot{\alpha}_j$。为此，Onsager (1931) 引入了两条连接微观碰撞力学与宏观输运定律的核心物理假设。</p>
+
+      <p>第一条假设是涨落线性回归假设（Onsager's regression hypothesis，其中 regression 本义为退回、衰减回平衡态）。回到前述双室孤立容器：倘若在 $t = 0$ 时刻观测到左室温度比右室高出 $0.001\ \mathrm{K}$，系统内部的分子并没有记忆去分辨这 $0.001\ \mathrm{K}$ 温差究竟是刚才实验员用热源短暂触碰左壁后撤走留下的外加非平衡初态，还是分子随机热运动偶然凑出来的自发涨落。只要偏离幅度足够微小，自发涨落从初态 $\alpha(0) = \alpha$ 向平衡态消退的平均演化规律，就与外加微小宏观梯度驱动系统回归平衡的线性输运定律完全一致。由于单个微观样本在极短时间内仍叠加有分子碰撞的随机涨落噪声，该回归定律严格表述为给定初态 $\alpha(0)=\alpha$ 条件下的条件期望（conditional expectation）演化速率，对概率分布 $f$ 下几乎处处的初态 $\alpha$ 满足：</p>
+
+      <div class="eq-block">
+$$
+\mathbb{E}\!\left[\dot{\alpha}_j(0)\mid \alpha(0)=\alpha\right] = \sum_k L_{jk} X_k(\alpha), \tag{10}
+$$
+      </div>
+
+      <p>其中 $\dot{\alpha}_j$ 为宏观状态回归通量，$L = (L_{jk})$ 为常值唯象输运系数矩阵。</p>
+
+      <p>第二条假设是平稳性（stationarity）与微观时间反演可逆性（microscopic reversibility）。设想用一台能够分辨单个原子的高速摄像机拍下平衡态容器内全体微观粒子的碰撞运动影片：当不存在外加磁场与整体旋转时，底层粒子遵循的经典 Hamilton 运动方程或牛顿第二定律对时间反演 $t \to -t$ 严格对称——只要把影片倒着播放，即保持每个粒子在空间中的瞬时位置不变而将其运动速度矢量反向，倒放影片里的每一次弹性碰撞依然分毫不差地遵守力学定律，且在热力学平衡态下，任何统计检验都无法分辨影片究竟是在正放还是倒放。若所选宏观观测量 $\alpha_i$ 为局部内能、质量密度或电荷量等仅依赖粒子位置或速度平方项的时间反演偶变量（even variables under time reversal），影片倒放并不会改变 $\alpha_i$ 的正负号。这意味着：在正放影片中统计“先在 $0$ 时刻出现涨落 $\alpha_i(0)$，经过时间间隔 $\tau$ 后出现涨落 $\alpha_j(\tau)$”的平均关联度 $\langle \alpha_i(0)\alpha_j(\tau)\rangle$，必定精确等于倒放影片中的关联度 $\langle \alpha_i(0)\alpha_j(-\tau)\rangle$；再利用平衡态统计规律不随计时零点平移而改变的时间平稳性，将倒放关联式的时间轴整体向前平移 $\tau$ 即得：</p>
+
+      <div class="eq-block">
+$$
+\langle \alpha_i(0)\alpha_j(-\tau)\rangle = \langle \alpha_i(\tau)\alpha_j(0)\rangle = \langle \alpha_j(0)\alpha_i(\tau)\rangle.
+$$
+      </div>
+
+      <p>换言之，平衡态下“先看通道 $i$ 再看 $\tau$ 秒后的通道 $j$”与“先看通道 $j$ 再看 $\tau$ 秒后的通道 $i$”具有完全相等的时间滞后互相关函数（time-lagged cross-correlation function）$C_{ij}(\tau)$：</p>
+
+      <div class="eq-block">
+$$
+C_{ij}(\tau) = \langle \alpha_i(0)\alpha_j(\tau)\rangle = \langle \alpha_j(0)\alpha_i(\tau)\rangle = C_{ji}(\tau). \tag{11}
+$$
+      </div>
+
+      <p>联立这两条物理假设与等时恒等式 (9)，几步代数即可完成倒易定理的严格证明。将式 (10) 两端同乘初态分量 $\alpha_i(0) = \alpha_i$ 并对平衡涨落分布 $f(\alpha)$ 求系综平均，代入式 (9) 的 $\langle \alpha_i X_k\rangle = -k_B \delta_{ik}$ 筛出指标 $k = i$ 的唯一非零项，同时写出互换指标 $i \leftrightarrow j$ 后的对称式：</p>
+
+      <div class="eq-block">
+$$
+\langle \alpha_i \dot{\alpha}_j\rangle = \sum_k L_{jk}\langle \alpha_i X_k\rangle = -k_B\sum_k L_{jk}\delta_{ik} = -k_B L_{ji}, \tag{12a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\langle \alpha_j \dot{\alpha}_i\rangle = -k_B L_{ij}. \tag{12b}
+$$
+      </div>
+
+      <p>另一方面，对式 (11) 的微观可逆性等式两端关于滞后时间 $\tau$ 求导并在刚离开初态的弛豫初瞬 $\tau = 0^+$ 取值，相关函数在零滞后右侧的斜率相等 $C_{ij}'(0) = C_{ji}'(0)$ 直接给出：</p>
+
+      <div class="eq-block">
+$$
+\langle \alpha_i \dot{\alpha}_j\rangle = \langle \alpha_j \dot{\alpha}_i\rangle. \tag{13}
+$$
+      </div>
+
+      <p>比较式 (12) 与式 (13) 并约去非零常数 $-k_B$，困扰热力学界近八十年的交叉系数对称性立刻水落石出；此后 Casimir (1945) 进一步解决了两类更一般的情形：其一，若宏观变量中包含流体局部动量或电流密度等正比于粒子速度一阶项的物理量，影片倒放时粒子速度反向会使这类时间反演奇变量（odd variables under time reversal）自身变号，故需引入时间反演宇称（time-reversal parity，即时间倒放下的奇偶性）因子 $\varepsilon_i = -1$ 以区别于取 $\varepsilon_i = +1$ 的偶变量；其二，若系统置于外加磁场 $\mathbf{B}$ 中，运动电荷受洛伦兹力 $q\mathbf{v}\times\mathbf{B}$ 作用发生偏转，影片倒放使粒子速度变为 $-\mathbf{v}$ 时，倘若外磁场方向不变，洛伦兹力就会把粒子推向错误的弯曲方向，唯有将产生外磁场的外部电流线圈一并倒放即将外磁场反转为 $-\mathbf{B}$，粒子才能沿原轨迹精确倒退。由此便将倒易定理推广为完备的 Onsager–Casimir 关系：</p>
+
+      <div class="eq-block">
+$$
+L_{ji} = L_{ij}, \tag{14a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+L_{ij}(\mathbf{B}) = \varepsilon_i \varepsilon_j L_{ji}(-\mathbf{B}), \tag{14b}
+$$
+      </div>
+
+      <p>其中 $\varepsilon_i \in \{+1, -1\}$ 为第 $i$ 个宏观变量的时间反演宇称因子。式 (14b) 直接解释了磁场下的 Hall 效应等横向磁输运现象：在固定外磁场 $\mathbf{B}$ 下横向电导系数呈反对称 $L_{xy}(\mathbf{B}) = -L_{yx}(\mathbf{B})$，一旦将外磁场极性反转则严格恢复 $L_{xy}(\mathbf{B}) = L_{yx}(-\mathbf{B})$。此外，若文献中定义广义力时改取反号约定 $X_k = -\partial S/\partial \alpha_k$，仅需在式 (9) 与式 (10) 中同步反号，式 (14) 结论完全不变；若研究对象是浸没在恒温热库中的封闭系而非孤立系，只需将研究对象与巨大热库合为一个复合孤立总系统套用上述推导，以自由能极小替代总熵极大，倒易关系同样严格成立。</p>
+    </section>
+    <section class="paper-section" id="s3">
+      <h2 class="section-heading">
+        <span class="section-num">§ 3</span>
+        <span class="section-title">局域平衡假设与连续场熵平衡</span>
+      </h2>
+
+      <h3 class="subsection-heading">3.1 随体微元视角与局域 Gibbs 公设</h3>
+
+      <p>Onsager (1931) 建立的线性倒易理论虽然解决了耦合输运矩阵的对称性，但其数学对象仍是有限个集总宏观变量 $\alpha_1, \dots, \alpha_n$ 或两端给定温差与电压的均匀块体。然而在真实的流体力学、大气海洋、传热传质与化学反应工程中，能量、密度与流速在空间每一点 $(\mathbf{r},t)$ 上连续分布且整体远离平衡：例如一侧紧贴高温热源、另一侧接触冷壁且内部伴随对流的流体，根本不存在单一的全局温度 $T$ 或全局平衡熵。20 世纪 40 年代至 60 年代初，Eckart (1940) 在单组分粘性导热流体研究中、Meixner (1941–1943) 与 Prigogine (1947) 在多组分反应扩散体系研究中，各自独立地将集总不可逆热力学推进为连续介质偏微分场论，并由 de Groot (1951) 及 de Groot 与 Mazur (1962) 在专著 <em>Non-Equilibrium Thermodynamics</em> 中集大成为标准连续介质非平衡热力学公理体系。</p>
+
+      <p>为在流动的连续介质中避开繁琐的空间网格对流搬运项，最简洁直观的路径是采用跟随物质微元质心一起运动的<strong>随体微元视角</strong>。首先将第 1 节针对整体平衡态建立的式 (1) 折算为单位质量物质微元的表达：将式 (1) 中的各组分物质的量 $N_k$ 改按组分质量 $M_k$ 计（相应将摩尔质量并入单位质量化学势 $\mu_k$），移项得：</p>
+
+      <div class="eq-block">
+$$
+T\,dS = dU + p\,dV - \sum_k \mu_k\,dM_k.
+$$
+      </div>
+
+      <p>考察一团总质量固定为常数 $M = \sum_k M_k$（即 $dM = 0$，但其体积 $V$、内能 $U$ 与内部组分比例均可自由变化）的均匀平衡态物质体系，定义按单位质量折算的比热力学量（specific thermodynamic quantities，其中“比”对应英文 specific，表示广延总量与总质量 $M$ 之比）：记单位质量比熵为 $s := S/M$、比内能为 $u := U/M$、比容为 $v := V/M = 1/\rho$（$\rho$ 为总质量密度）、第 $k$ 组分质量分数为 $c_k := M_k/M = \rho_k/\rho$（满足 $\sum_k c_k = 1$）。将 $S = M s$、$U = M u$、$V = M v$ 与 $M_k = M c_k$ 代入上式，因固定微元总质量 $M$ 为常数可直接提出微分号外并两边同除以 $M$，无需任何额外辅助关系即一步得到单位质量的平衡态 Gibbs 微分方程：</p>
+
+      <div class="eq-block">
+$$
+T\,ds = du + p\,dv - \sum_k \mu_k\,dc_k.
+$$
+      </div>
+
+      <p>现在从静止平衡态跨入以质心平均流速场 $\mathbf{v}(\mathbf{r},t)$ 运动的非平衡连续介质。站在空间固定坐标点上测得的局部时间偏导数 $\partial_t$ 并不等于运动流体微元自身的状态变化率——好比乘小船顺河漂流测量水温时，船上温度计读数的变化率既包含整条河水随日照升温的固定点时间变化 $\partial_t T$，也包含小船以速度 $\mathbf{v}$ 漂入下游更暖水域所带来的空间迁移变化 $\mathbf{v}\cdot\nabla T$。将这两部分相加构成的算子定义为<strong>随体物质导数</strong>（material derivative）：</p>
+
+      <div class="eq-block">
+$$
+\frac{d}{dt} := \frac{\partial}{\partial t} + \mathbf{v}\cdot\nabla,
+$$
+      </div>
+
+      <p>它代表紧紧跟随同一团单位质量物质微元运动时测得的真实时间变化率。</p>
+
+      <p>在此基础上，<strong>局域热力学平衡公设</strong>（local thermodynamic equilibrium postulate）直接规定：只要分子碰撞平均自由程 $\ell$ 远小于宏观梯度特征尺度 $L$，高频分子碰撞便在远短于宏观场演化的弛豫时间内完成微元内部的局部热化，非平衡连续介质中的每一个运动物质微元在任意时刻仍满足<strong>局域 Gibbs 微分关系</strong>及其沿随体物质导数的演化形式：</p>
+
+      <div class="eq-block">
+$$
+T\,ds = du + p\,dv - \sum_k \mu_k\,dc_k, \tag{15}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+T\frac{ds}{dt} = \frac{du}{dt} + p\frac{dv}{dt} - \sum_k \mu_k\frac{dc_k}{dt}. \tag{16}
+$$
+      </div>
+
+      <p>式 (15) 右端仅含微元当地瞬时状态 $(u, v, c_k)$ 的微分，而不显含空间梯度或不可逆通量的微分项，这意味着每一点的比熵可直接沿用平衡态同一状态函数：</p>
+
+      <div class="eq-block">
+$$
+s(\mathbf{r},t) = s\big(u(\mathbf{r},t), v(\mathbf{r},t), c_1(\mathbf{r},t), \dots, c_m(\mathbf{r},t)\big).
+$$
+      </div>
+
+      <p>由于单位体积内的物质质量为 $\rho$，单位体积所含的熵即为 $\rho s$，将空间控制体 $V$ 内所有微元的熵积分累加，即给出整个非平衡连续体在时刻 $t$ 的总熵：</p>
+
+      <div class="eq-block">
+$$
+S(t) = \int_V \rho(\mathbf{r},t)\,s(\mathbf{r},t)\,dV.
+$$
+      </div>
+
+      <p>需要强调，式 (15) 与式 (16) 并非从力学守恒律中推导出来的数学恒等式，而是将平衡态热力学嫁接到非平衡连续介质上的独立物理公设。Prigogine (1949) 曾从气体动理学 Boltzmann 方程的 Chapman–Enskog 渐近展开出发严格检验该公设的微观边界，证明当 Knudsen 数满足 $\mathrm{Kn} = \ell/L \ll 1$ 且分子速度分布仅偏离局部 Maxwell 分布至一阶线性修正项时，式 (15) 精确成立；反之，在高真空稀薄气体流、厚度仅几个分子自由程的高超声速强激波内部或长弛豫粘弹性高分子流体中，局域平衡公设失效，需将通量本身增补为独立状态变量。</p>
+
+      <h3 class="subsection-heading">3.2 随体形式下的连续场守恒律</h3>
+
+      <p>采用随体物质导数 $\frac{d}{dt}$ 后，所有随主流整体迁移的对流散度项均自动吸收入 $\frac{d}{dt}$ 内部，流体力学与化学动力学中的质量、动量与内能守恒方程呈现极为简明的随体形式。以下直接列出各守恒方程并说明符号物理含义。</p>
+
+      <p><strong>（1）组分质量与总质量（比容）守恒方程</strong></p>
+
+      <div class="eq-block">
+$$
+\rho\frac{dc_k}{dt} = -\nabla\cdot\mathbf{J}_k + \sum_r \nu_{kr} J_r, \tag{17a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\rho\frac{dv}{dt} = \nabla\cdot\mathbf{v}, \tag{17b}
+$$
+      </div>
+
+      <p>其中式 (17b) 由总质量连续性方程 $\partial_t\rho + \nabla\cdot(\rho\mathbf{v}) = \frac{d\rho}{dt} + \rho\,\nabla\cdot\mathbf{v} = 0$ 代入比容定义 $v = 1/\rho$（即 $\frac{d\rho}{dt} = -\rho^2\frac{dv}{dt}$）直接化简得到，表征流体微元体积膨胀率等于流速散度。</p>
+
+      <p><strong>（2）动量守恒方程</strong></p>
+
+      <div class="eq-block">
+$$
+\rho\frac{d\mathbf{v}}{dt} = -\nabla\cdot P + \rho\mathbf{b}, \tag{18}
+$$
+      </div>
+
+      <p>其中总压力张量拆分为各向同性热力学静压强与粘性应力张量之和：</p>
+
+      <div class="eq-block">
+$$
+P = p\mathbf{I} + \Pi.
+$$
+      </div>
+
+      <p><strong>（3）比内能守恒方程</strong>（从总能量守恒中扣除单位体积宏观平动动能后给出）</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{du}{dt} = -\nabla\cdot\mathbf{J}_q - p\,\nabla\cdot\mathbf{v} - \Pi:\nabla\mathbf{v}. \tag{19}
+$$
+      </div>
+
+      <p>上述守恒方程中各符号的物理含义如下：</p>
+
+      <ul class="symbol-list">
+
+        <li>$\rho, v, c_k$：连续体总质量密度、单位质量比容（$v = 1/\rho$）与第 $k$ 种组分的质量分数（$c_k = \rho_k/\rho$）；</li>
+
+        <li>$\mathbf{v}$：多组分混合流体的质心平均流速矢量（$\rho\mathbf{v} = \sum_k \rho_k\mathbf{v}_k$，其中 $\mathbf{v}_k$ 为第 $k$ 组分自身流速）；</li>
+
+        <li>$\mathbf{J}_k$：第 $k$ 组分相对质心流速的扩散质量通量（$\mathbf{J}_k = \rho_k(\mathbf{v}_k - \mathbf{v})$，自动满足 $\sum_k \mathbf{J}_k = 0$）；</li>
+
+        <li>$J_r, \nu_{kr}$：第 $r$ 个化学反应的单位体积反应速率与质量化学计量系数（生成物取正、反应物取负，质量守恒要求 $\sum_k \nu_{kr} = 0$）；</li>
+
+        <li>$P, p, \mathbf{I}, \Pi$：总压力张量、热力学静压强、二阶单位张量与不可逆粘性应力张量；</li>
+
+        <li>$\mathbf{b}$：重力等组分无关的单位质量体积力；</li>
+
+        <li>$u, \mathbf{J}_q$：单位质量比内能与非对流总能流矢量（包含热传导流与扩散携带的焓流）；</li>
+
+        <li>$-p\,\nabla\cdot\mathbf{v}$ 与 $-\Pi:\nabla\mathbf{v}$：分别为静压强引起的微元体积压缩功率，以及粘性剪切摩擦耗散功率（$:$ 表示二阶张量双点积）。</li>
+
+      </ul>
+
+      <h3 class="subsection-heading">3.3 熵通量与局域熵产生的直接化简</h3>
+
+      <p>将局域 Gibbs 方程 (16) 两端同乘 $\rho/T$，改写为单位体积随体熵变率形式：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{ds}{dt} = \frac{1}{T}\left(\rho\frac{du}{dt}\right) + \frac{p}{T}\left(\rho\frac{dv}{dt}\right) - \sum_k \frac{\mu_k}{T}\left(\rho\frac{dc_k}{dt}\right).
+$$
+      </div>
+
+      <p>现在将内能守恒式 (19)、比容膨胀式 (17b) 与组分守恒式 (17a) 直接代入上式右端：可以看到，式 (19) 中的可逆体积压缩功率项 $-\frac{p}{T}\nabla\cdot\mathbf{v}$ 与式 (17b) 代入产生的体积膨胀项 $+\frac{p}{T}\nabla\cdot\mathbf{v}$ <strong>当场正负精确抵消</strong>，一步化简为：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{ds}{dt} = -\frac{1}{T}\nabla\cdot\mathbf{J}_q + \sum_k \frac{\mu_k}{T}\nabla\cdot\mathbf{J}_k - \frac{1}{T}\Pi:\nabla\mathbf{v} + \frac{1}{T}\sum_r A_r J_r, \tag{20}
+$$
+      </div>
+
+      <p>其中化学反应项已引入 de Donder (1922–1936) 定义的第 $r$ 个化学反应亲和势（chemical affinity）$A_r$，表征反应物总化学势高出生成物总化学势的净化学驱动落差：</p>
+
+      <div class="eq-block">
+$$
+A_r := -\sum_k \nu_{kr}\mu_k. \tag{21}
+$$
+      </div>
+
+      <p>体积功项 $-\frac{p}{T}\nabla\cdot\mathbf{v}$ 与 $+\frac{p}{T}\nabla\cdot\mathbf{v}$ 的直接抵消清晰表明：无摩擦可逆体积压缩与膨胀仅改变温度与密度，绝不会在微元内部产生新熵。接下来只需对式 (20) 右端前两项应用标量乘矢量散度恒等式 $\phi\,\nabla\cdot\mathbf{A} = \nabla\cdot(\phi\mathbf{A}) - \mathbf{A}\cdot\nabla\phi$，将逆温度与化学势因子收入散度号内：</p>
+
+      <div class="eq-block">
+$$
+-\frac{1}{T}\nabla\cdot\mathbf{J}_q = -\nabla\cdot\!\left(\frac{\mathbf{J}_q}{T}\right) + \mathbf{J}_q\cdot\nabla\!\left(\frac{1}{T}\right), \tag{22}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\sum_k \frac{\mu_k}{T}\nabla\cdot\mathbf{J}_k = \nabla\cdot\!\left(\sum_k \frac{\mu_k}{T}\mathbf{J}_k\right) - \sum_k \mathbf{J}_k\cdot\nabla\!\left(\frac{\mu_k}{T}\right). \tag{23}
+$$
+      </div>
+
+      <p>式 (22) 对应着直观的物理产熵机制：设想一维稳态导热薄板（$\nabla\cdot\mathbf{J}_q = 0$），恒定热流 $J_q &gt; 0$ 从高温左边界 $T_1$ 流入时带入熵流 $J_q/T_1$，从低温右边界 $T_2 &lt; T_1$ 流出时带走更大的熵流 $J_q/T_2$；出口多出来的熵流正是热流顺温度陡坡跌落途中在内部生成的新熵，其单位体积产率恰为 $\mathbf{J}_q\cdot\nabla(1/T) = -\frac{1}{T^2}\mathbf{J}_q\cdot\nabla T &gt; 0$。</p>
+
+      <p>将式 (22) 与式 (23) 代回式 (20) 右端，把两个空间散度项归并到第一个方括号内，其余四项不可逆乘积归并到第二个方括号内：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{ds}{dt} = \left[-\nabla\cdot\!\left(\frac{\mathbf{J}_q}{T}\right) + \nabla\cdot\!\left(\sum_k \frac{\mu_k}{T}\mathbf{J}_k\right)\right] + \left[\mathbf{J}_q\cdot\nabla\!\left(\frac{1}{T}\right) - \sum_k \mathbf{J}_k\cdot\nabla\!\left(\frac{\mu_k}{T}\right) - \frac{1}{T}\Pi:\nabla\mathbf{v} + \frac{1}{T}\sum_r A_r J_r\right].
+$$
+      </div>
+
+      <p>在第一个方括号前统一提取负散度算符 $-\nabla\cdot$（注意提取负号后，括号内第二项由加号变为减号）：</p>
+
+      <div class="eq-block">
+$$
+-\nabla\cdot\!\left(\frac{\mathbf{J}_q}{T}\right) + \nabla\cdot\!\left(\sum_k \frac{\mu_k}{T}\mathbf{J}_k\right) = -\nabla\cdot\!\left[\frac{1}{T}\left(\mathbf{J}_q - \sum_k \mu_k\mathbf{J}_k\right)\right].
+$$
+      </div>
+
+      <p>将上式右端散度括号内的跨边界输运矢量记为非对流局域熵通量 $\mathbf{J}_s$，并将第二个方括号内的四项总和记为单位体积局域熵产生率 $\sigma$，原方程即简写为：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{ds}{dt} = -\nabla\cdot\mathbf{J}_s + \sigma.
+$$
+      </div>
+
+      <p>将右端的 $-\nabla\cdot\mathbf{J}_s$ 移至等号左端，立即得到 de Groot 与 Mazur (1962) 标准随体形式下的<strong>连续介质局域熵平衡场方程</strong>：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{ds}{dt} + \nabla\cdot\mathbf{J}_s = \sigma, \tag{24}
+$$
+      </div>
+
+      <p>其中非对流局域熵通量矢量 $\mathbf{J}_s$ 的定义为：</p>
+
+      <div class="eq-block">
+$$
+\mathbf{J}_s := \frac{1}{T}\left(\mathbf{J}_q - \sum_k \mu_k\mathbf{J}_k\right), \tag{25}
+$$
+      </div>
+
+      <p>而单位体积局域熵产生率 $\sigma$ 则精确分离为温差热传导、多组分扩散、流体粘性摩擦与不可逆化学反应四项耗散源之和：</p>
+
+      <div class="eq-block">
+$$
+\sigma := \mathbf{J}_q\cdot\nabla\!\left(\frac{1}{T}\right) - \sum_k \mathbf{J}_k\cdot\nabla\!\left(\frac{\mu_k}{T}\right) - \frac{1}{T}\Pi:\nabla\mathbf{v} + \frac{1}{T}\sum_r A_r J_r \ge 0. \tag{26}
+$$
+      </div>
+
+      <p>式 (24) 追踪的是随流体微元一起漂移的熵变率；</p>
+
+      <p>而进入第 4 节考察桌面上静止不动的整个开放反应器容器 $V$ 时，需要计算固定容器内总熵 $S(t) = \int_V \rho s\,dV$ 随时间的变化率。将“随微元运动的 $\rho\frac{ds}{dt}$”换算为“固定空间点上的时间偏导 $\partial_t(\rho s)$”，只需对乘积 $\rho s$ 与 $\rho s\mathbf{v}$ 正向应用微积分乘积求导法则（即两个量相乘求导等于轮流对其中一个求导再相加，$(AB)' = A\,B' + B\,A'$）：</p>
+
+      <p>首先对固定空间点上的单位体积熵 $\rho s$ 关于时间求偏导：</p>
+
+      <div class="eq-block">
+$$
+\partial_t(\rho s) = \rho\,\partial_t s + s\,\partial_t\rho.
+$$
+      </div>
+
+      <p>接着将对流熵通量 $\rho s\mathbf{v}$ 看作标量 $s$ 与质量通量矢量 $\rho\mathbf{v}$ 的乘积，对其求空间散度：</p>
+
+      <div class="eq-block">
+$$
+\nabla\cdot(\rho s\mathbf{v}) = \rho(\mathbf{v}\cdot\nabla s) + s\,\nabla\cdot(\rho\mathbf{v}).
+$$
+      </div>
+
+      <p>将以上两式左右分别相加，并把乘以 $\rho$ 的项与乘以 $s$ 的项各自合并：</p>
+
+      <div class="eq-block">
+$$
+\partial_t(\rho s) + \nabla\cdot(\rho s\mathbf{v}) = \rho(\partial_t s + \mathbf{v}\cdot\nabla s) + s\big[\partial_t\rho + \nabla\cdot(\rho\mathbf{v})\big].
+$$
+      </div>
+
+      <p>观察右端两个括号：第一个圆括号 $\partial_t s + \mathbf{v}\cdot\nabla s$ 恰为第 3.1 节定义的随体物质导数 $\frac{ds}{dt}$；第二个方括号 $\partial_t\rho + \nabla\cdot(\rho\mathbf{v})$ 由第 3.2 节总质量连续性方程恒等于零。因此第二项归零消失，直接给出随体导数与固定空间散度之间的转换恒等式：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{ds}{dt} = \partial_t(\rho s) + \nabla\cdot(\rho s\mathbf{v}).
+$$
+      </div>
+
+      <p>将该恒等式代回式 (24) 并合并两个散度项，即得固定空间形式下的局域熵平衡方程：</p>
+
+      <div class="eq-block">
+$$
+\partial_t(\rho s) + \nabla\cdot(\rho s\mathbf{v} + \mathbf{J}_s) = \sigma.
+$$
+      </div>
+
+      <p>将上式散度项移至等号右端，并在边界固定不动的空间容器 $V$ 上对两边逐项求体积分：</p>
+
+      <div class="eq-block">
+$$
+\int_V \partial_t(\rho s)\,dV = -\int_V \nabla\cdot(\rho s\mathbf{v} + \mathbf{J}_s)\,dV + \int_V \sigma\,dV.
+$$
+      </div>
+
+      <p>由于容器 $V$ 的空间边界不随时间变化，左端时间偏导可直接提到积分号外化为容器总熵变化率 $\frac{dS}{dt}$；右端第一项由 Gauss 散度定理化为穿过容器外表面 $\partial V$（外法向面积微元为 $d\mathbf{A}$）的总熵通量面积分，对应外界与容器交换的边界熵流率 $\frac{d_e S}{dt}$；右端第二项则为容器内部不可逆过程新生成的总熵产生率 $\frac{d_i S}{dt}$：</p>
+
+      <div class="eq-block">
+$$
+\frac{dS}{dt} = \frac{d_e S}{dt} + \frac{d_i S}{dt},
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\frac{d_e S}{dt} := -\oint_{\partial V} (\rho s\mathbf{v} + \mathbf{J}_s)\cdot d\mathbf{A},
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\frac{d_i S}{dt} := \int_V \sigma\,dV \ge 0.
+$$
+      </div>
+
+      <p>该全局熵收支式直接构成第 4 节式 (29) 开放系统稳定性与耗散结构分析的出发点。</p>
+
+      <h3 class="subsection-heading">3.4 双线性流力配对与封闭输运方程</h3>
+
+      <p>审视式 (26) 右端可见，连续场守恒律与局域 Gibbs 关系联立化简无需任何人为拼凑，便自动为每一类不可逆过程配对了严格共轭的热力学通量 $J_i$ 与广义热力学力 $X_i$：</p>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>不可逆物理过程</th><th>热力学通量 $J_i$</th><th>共轭广义力 $X_i$</th><th>张量阶数</th></tr></thead>
+        <tbody>
+          <tr><td>热传导与非对流能流</td><td>$\mathbf{J}_q$</td><td>$\nabla(1/T)$</td><td>一阶极矢量</td></tr>
+          <tr><td>多组分质量扩散</td><td>$\mathbf{J}_k$</td><td>$-\nabla(\mu_k/T)$</td><td>一阶极矢量</td></tr>
+          <tr><td>流体粘性变形耗散</td><td>$\Pi$</td><td>$-\frac{1}{T}\nabla\mathbf{v}$</td><td>二阶张量</td></tr>
+          <tr><td>内部化学反应转化</td><td>$J_r$</td><td>$A_r/T$</td><td>零阶标量</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>借助上表的共轭配对，式 (26) 统一归约为标准双线性乘积之和；在梯度不太剧烈的近平衡线性区将各通量按广义力作一阶线性展开，即可在空间每一点上直接应用第 2 节证明的 Onsager 倒易对称性（$L_{ij} = L_{ji}$）：</p>
+
+      <div class="eq-block">
+$$
+\sigma = \sum_i J_i X_i \ge 0, \tag{27a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+J_i = \sum_j L_{ij} X_j. \tag{27b}
+$$
+      </div>
+
+      <p>进一步看上表最后一列可以发现，四类不可逆过程的通量与驱动力分属零阶标量、一阶矢量与二阶张量。在一个没有内置优选方向的各向同性均匀连续介质中，毫无空间方向可言的标量化学反应不可能线性推动热量专门向某一特定方向流动——否则将实验装置原地旋转 $180^\circ$ 后介质性质未变，热流方向却发生反转而产生矛盾。Prigogine (1947) 与 de Groot 和 Mazur (1962) 将这一对称性归纳为源于晶体物理学的 Curie 对称性原理（Curie symmetry principle），严格证明各向同性介质中不同张量阶或不同空间宇称的热力学力与通量之间不存在线性交叉耦合：零阶标量的化学反应速率仅能与同为标量的体积膨胀体粘性耦合；一阶极矢量的热流与多组分扩散可在矢量通道内相互耦合产生交叉系数相等的 Soret 热扩散与 Dufour 扩散热效应；二阶无迹对称张量的剪切粘性应力则独立响应剪切偏应变率。</p>
+
+      <p>在无扩散单组分各向同性牛顿流体中，矢量导热与二阶张量粘性本构直接归约为经典的 Fourier 定律与 Navier–Stokes 粘性本构：</p>
+
+      <div class="eq-block">
+$$
+\mathbf{J}_q = -\kappa\nabla T, \tag{28a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\Pi = -2\eta\left(\dot{\varepsilon} - \frac{1}{3}(\nabla\cdot\mathbf{v})\mathbf{I}\right) - \zeta(\nabla\cdot\mathbf{v})\mathbf{I}, \tag{28b}
+$$
+      </div>
+
+      <p>其中 $\kappa = L_{qq}/T^2 \ge 0$ 为导热系数，$\dot{\varepsilon} = \frac{1}{2}\bigl(\nabla\mathbf{v} + (\nabla\mathbf{v})^T\bigr)$ 为对称应变率张量，$\eta \ge 0$ 与 $\zeta \ge 0$ 分别为剪切粘度与体粘度；若部分流体力学文献将粘性应力反号记为 $\tau = -\Pi$，则式 (26) 第三项同步改写为 $+\frac{1}{T}\tau:\nabla\mathbf{v}$，耗散正定性完全一致。</p>
+
+      <p>至此便完成了连续介质输运方程的数学封闭：单看第 3.2 节的守恒方程 (17)–(19)，独立状态场只有 $(u, v, c_1, \dots, c_{m-1}, \mathbf{v})$，方程中却包含热流 $\mathbf{J}_q$、扩散流 $\mathbf{J}_k$、粘性应力 $\Pi$ 与反应速率 $J_r$ 等未知通量而无法求解；将式 (27) 或式 (28) 的线性本构连同局域状态方程 (15) 一并代回守恒方程 (17)–(19)，所有未知通量均化为状态场空间梯度的显式函数，未知场个数与独立偏微分方程个数精确相等，封闭出内禀满足热力学第二定律的 Navier–Stokes–Fourier 反应扩散偏微分方程组。</p>
+    </section>
+    <section class="paper-section" id="s4">
+      <h2 class="section-heading">
+        <span class="section-num">§ 4</span>
+        <span class="section-title">远离平衡稳定性与耗散结构</span>
+      </h2>
+
+      <h3 class="subsection-heading">4.1 单位质量二阶超熵与局域热力学负定性</h3>
+
+      <p>连续介质封闭场方程确立后，一个更深层的物理问题随之浮现：当开放系统持续与外界吞吐物质和能量时，系统究竟会停留在平庸均匀的稳态，还是会自发长出宏观有序的时空结构？</p>
+
+      <p>用流体力学中最经典的 Rayleigh–Bénard 水平液层加热实验，可以直观区分三种截然不同的热力学状态。取一平底浅盘盛放薄层硅油，下底板维持温度 $T_{\mathrm{bot}}$，上顶板维持温度 $T_{\mathrm{top}}$。第一种状态是热力学平衡态，即上下板温度完全相等 $T_{\mathrm{bot}} = T_{\mathrm{top}}$，油层静止且温度处处均匀，没有任何宏观热流与耗散。第二种状态是近平衡非平衡定态，即将下板温度略微调高使上下板维持微小温差 $\Delta T$：此时油层依然保持静止且水平方向处处均匀，但热量正源源不断由下向上传导，温度沿竖直方向呈线性分布；注意该状态绝非平衡态，因为油层内部每时每刻都在不可逆地产生新熵，只是顶板持续向低温环境散热排熵，才维持了油层状态不随时间变化。第三种状态则是远离平衡的自组织态：当继续加大底部加热功率使上下温差 $\Delta T$ 跨越临界阈值时，原本静止均匀的导热油层突然失稳，底部受热变轻的液团在浮力驱动下上浮、冷液团在四周下沉，整盘硅油自发组织成排列整齐的宏观正六边形对流滚胞图案；一旦切断底部加热，这套宏观空间图案便立即瓦解退回均匀平衡态。同样地，在持续泵入新鲜反应物的开放化学反应器如 Belousov–Zhabotinsky 反应中，均匀溶液在远离平衡时也会自发涌现出周期性变色的“化学时钟”或螺旋波斑图。</p>
+
+      <figure class="fig-block">
+        <div class="fig-wrapper" data-zoom="../assets/bz-reaction.jpg">
+          <img src="../assets/bz-reaction.jpg" alt="Belousov–Zhabotinsky 反应螺旋波与同心靶波斑图">
+          <span class="fig-zoom-hint">点击放大</span>
+        </div>
+        <figcaption class="fig-caption">图 1：Belousov–Zhabotinsky 反应在远离平衡态下自发涌现的同心靶波与螺旋波斑图（Wikimedia Commons 实拍图）</figcaption>
+      </figure>
+
+      <p>为从热力学层面刻画开放系统的演化，Prigogine (1947) 将固定空间控制体 $V$ 内开放系统的总熵 $S = \int_V \rho s\,dV$ 在时间 $dt$ 内的变化拆分为跨边界交换物质和能量所带入带出的边界熵流 $d_e S$，以及控制体内部不可逆过程新制造的熵产生 $d_i S$，并定义全空间总熵产生率泛函 $P$：</p>
+
+      <div class="eq-block">
+$$
+dS = d_e S + d_i S, \tag{29a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+d_i S = \left(\int_V \sigma\,dV\right)dt = P\,dt \ge 0. \tag{29b}
+$$
+      </div>
+
+      <p>在式 (29) 中，热力学第二定律仅要求内部熵产生 $d_i S \ge 0$，而边界熵流 $d_e S$ 可正可负；非平衡定态之所以能维持总熵不变 $dS = 0$，正是依靠边界持续向环境排出负熵流 $d_e S = -d_i S &lt; 0$ 来抵消内部产熵。在偏离平衡很近的严格线性区，通量与驱动力满足 $J_i = \sum_j L_{ij}X_j$ 且唯象矩阵 $L_{ij}$ 可近似视作常数，Prigogine (1945) 借助倒易对称 $L_{ij} = L_{ji}$ 证明了最小熵产生定理（minimum entropy production theorem），即<strong>定常边界条件下的近平衡定态使总熵产生率 $P$ 取极小值，且任何偏离定态的演化均满足 $dP/dt \le 0$</strong>。</p>
+
+      <p>在固定容器 $V$ 与无宏观对流（$\mathbf{v}=0$）条件下，可直接对一般多组分传热、扩散与化学反应耦合体系给出该定理的普遍证明。在线性区将常值系数 $J_i = \sum_j L_{ij}X_j$ 代入总熵产生率 $P = \int_V \sum_{i,j} L_{ij} X_i X_j\,dV$ 并对时间 $t$ 求导，利用 $L_{ij}$ 为常数及 Onsager 倒易关系 $L_{ij} = L_{ji}$ 将对称求和项合并为两倍：</p>
+
+      <div class="eq-block">
+$$
+\frac{dP}{dt} = \int_V \sum_{i,j} L_{ij}\left(\frac{\partial X_i}{\partial t}X_j + X_i\frac{\partial X_j}{\partial t}\right)dV = 2\int_V \sum_i J_i\frac{\partial X_i}{\partial t}\,dV.
+$$
+      </div>
+
+      <p>将第 3.4 节表中的三类共轭广义力 $X_q = \nabla(1/T)$、$X_k = -\nabla(\mu_k/T)$ 与化学亲和势力 $X_r = A_r/T = -\sum_k \nu_{kr}\mu_k/T$ 代入被积式：</p>
+
+      <div class="eq-block">
+$$
+\sum_i J_i\frac{\partial X_i}{\partial t} = \mathbf{J}_q\cdot\nabla\!\left[\frac{\partial}{\partial t}\!\left(\frac{1}{T}\right)\right] - \sum_k \mathbf{J}_k\cdot\nabla\!\left[\frac{\partial}{\partial t}\!\left(\frac{\mu_k}{T}\right)\right] - \sum_k\left(\sum_r \nu_{kr} J_r\right)\frac{\partial}{\partial t}\!\left(\frac{\mu_k}{T}\right).
+$$
+      </div>
+
+      <p>对前两项应用散度乘积法则 $\mathbf{A}\cdot\nabla\phi = \nabla\cdot(\phi\mathbf{A}) - \phi(\nabla\cdot\mathbf{A})$ 与 Gauss 散度定理；在定常边界条件（容器外壁温度与化学势恒定，即 $\partial_t(1/T)|_{\partial V} = 0$ 与 $\partial_t(\mu_k/T)|_{\partial V} = 0$）下，边界面面积分全部归零：</p>
+
+      <div class="eq-block">
+$$
+\frac{dP}{dt} = 2\int_V \left[-\frac{\partial}{\partial t}\!\left(\frac{1}{T}\right)\big(\nabla\cdot\mathbf{J}_q\big) + \sum_k \frac{\partial}{\partial t}\!\left(\frac{\mu_k}{T}\right)\left(\nabla\cdot\mathbf{J}_k - \sum_r \nu_{kr} J_r\right)\right]dV.
+$$
+      </div>
+
+      <p>将第 3.2 节内能守恒式 (19) 与组分守恒式 (17a) 在 $\mathbf{v}=0$ 下的形式（$-\nabla\cdot\mathbf{J}_q = \rho\frac{\partial u}{\partial t}$ 与 $\nabla\cdot\mathbf{J}_k - \sum_r \nu_{kr} J_r = -\rho\frac{\partial c_k}{\partial t}$）代入上式：</p>
+
+      <div class="eq-block">
+$$
+\frac{dP}{dt} = 2\int_V \rho\left[\frac{\partial}{\partial t}\!\left(\frac{1}{T}\right)\frac{\partial u}{\partial t} - \sum_k \frac{\partial}{\partial t}\!\left(\frac{\mu_k}{T}\right)\frac{\partial c_k}{\partial t}\right]dV.
+$$
+      </div>
+
+      <p>注意到方括号内的结构与后文式 (31)（定容 $\delta v = 0$ 时）的二阶超熵 $\delta^2 s = \delta(1/T)\,\delta u - \sum_k \delta(\mu_k/T)\,\delta c_k$ 完全同构（仅将微扰变分 $\delta$ 换为时间偏导 $\frac{\partial}{\partial t}$）；由局域热力学稳定性（定容比热容 $c_v &gt; 0$ 与化学势矩阵正定，见式 (32)）保证该二次型严格非正，故必有：</p>
+
+      <div class="eq-block">
+$$
+\frac{dP}{dt} \le 0,
+$$
+      </div>
+
+      <p>且仅当系统处处达到定态（$\partial_t u = 0,\ \partial_t c_k = 0$）时取等号，此时 $P$ 达到定态极小值。这一定理原本使研究者长期预期远离平衡系统也会滑向某种最小耗散定态；</p>
+
+      <p>然而上述证明严格依赖定常边界、$L_{ij}=L_{ji}$ 与常值线性系数三个前提，一旦外部强驱动把系统推入远离平衡的强非线性区，反应速率与输运系数随状态剧烈变化且可激发出宏观对流，$P$ 不再单调递减（例如 Bénard 对流启动后总熵产生率反而显著升高），同时开放系统总熵 $S$ 亦因边界排熵而不再处于极大值。</p>
+
+      <p>失去全局热力学极值势函数后，Glansdorff 与 Prigogine (1971) 在专著 <em>Thermodynamic Theory of Structure, Stability and Fluctuations</em> 以及 Prigogine (1969, 1978) 在诺贝尔奖综述 <em>Time, Structure, and Fluctuations</em> 中采取了一条极为自然的推广路径：先看普通封闭平衡态 $S_0$，由于平衡态熵取极大值，一阶变分 $\delta S = 0$，平衡态稳定性本就完全由二阶曲率项 $\delta^2 S &lt; 0$（充当开口朝下的倒扣抛物碗型 Lyapunov 泛函）决定，且平衡态附近 $\delta^2 S$ 的时间导数直接等于恒正的总熵产生率 $\frac{1}{2}\partial_t(\delta^2 S) = P &gt; 0$，故一切涨落无条件衰减；那么，只要直接沿用第 3.1 节式 (15) 已经建立好的单位质量比熵函数 $s(u, v, c_1, \dots, c_m)$，挪到<strong>远离平衡的参考定态</strong> $(u^0, v^0, c_k^0)$ 旁边同样展开到二阶，无需任何变量切换即可检验这只局部倒扣的 Lyapunov 碗是否依然有效。</p>
+
+      <p>围绕远离平衡的参考定态分布 $(u^0(\mathbf{r}), v^0(\mathbf{r}), c_k^0(\mathbf{r}))$ 施加固定的微小局域状态扰动 $(\delta u, \delta v, \delta c_k)$，将比熵 $s(u, v, c_1, \dots, c_m)$ 按多元泰勒级数展开至二阶项：</p>
+
+      <div class="eq-block">
+$$
+s = s^0 + \delta s + \frac{1}{2}\delta^2 s + \cdots, \tag{30}
+$$
+      </div>
+
+      <p>其中一阶变分项 $\delta s$ 直接由局域 Gibbs 方程 (15) 给出：</p>
+
+      <div class="eq-block">
+$$
+\delta s = \frac{1}{T}\delta u + \frac{p}{T}\delta v - \sum_k \frac{\mu_k}{T}\delta c_k,
+$$
+      </div>
+
+      <p>由此直接读出比熵对各状态变量的一阶偏导数依次为 $\frac{\partial s}{\partial u} = \frac{1}{T}$、$\frac{\partial s}{\partial v} = \frac{p}{T}$ 与 $\frac{\partial s}{\partial c_k} = -\frac{\mu_k}{T}$。二阶泰勒曲率项 $\delta^2 s$ 称为单位质量二阶超熵（specific excess entropy）：它由 $s$ 的全部二阶偏导数（即对上述三个一阶偏导数再分别关于 $u, v, c_l$ 求一次偏导）与状态微扰乘积之和构成。将其按公因式 $\delta u$、$\delta v$ 与 $\delta c_k$ 分组提取排列：</p>
+
+      <div class="eq-block">
+$$
+\delta^2 s = \left[\frac{\partial(1/T)}{\partial u}\delta u + \frac{\partial(1/T)}{\partial v}\delta v + \sum_l \frac{\partial(1/T)}{\partial c_l}\delta c_l\right]\delta u + \left[\frac{\partial(p/T)}{\partial u}\delta u + \frac{\partial(p/T)}{\partial v}\delta v + \sum_l \frac{\partial(p/T)}{\partial c_l}\delta c_l\right]\delta v - \sum_k \left[\frac{\partial(\mu_k/T)}{\partial u}\delta u + \frac{\partial(\mu_k/T)}{\partial v}\delta v + \sum_l \frac{\partial(\mu_k/T)}{\partial c_l}\delta c_l\right]\delta c_k.
+$$
+      </div>
+
+      <p>观察上式右端的三个方括号，它们依次正是强度量 $\frac{1}{T}$、$\frac{p}{T}$ 与 $\frac{\mu_k}{T}$ 作为 $(u, v, c_1, \dots, c_m)$ 的函数在状态微扰下产生的一阶全变分 $\delta\!\left(\frac{1}{T}\right)$、$\delta\!\left(\frac{p}{T}\right)$ 与 $\delta\!\left(\frac{\mu_k}{T}\right)$（从变分运算看，因状态微扰步长 $\delta u, \delta v, \delta c_k$ 固定不变，对一阶变分 $\delta s$ 再作用一次变分 $\delta$ 时仅对系数求变分，结果完全一致）。将三个方括号替换为对应的一阶变分记号，即导出式 (31)：</p>
+
+      <div class="eq-block">
+$$
+\delta^2 s = \delta\!\left(\frac{1}{T}\right)\delta u + \delta\!\left(\frac{p}{T}\right)\delta v - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\delta c_k. \tag{31}
+$$
+      </div>
+
+      <p>在经典平衡态热力学中，Gibbs 局域物质稳定性定理早已严格证明普通稳定物质的比熵函数 $s(u, v, c_1, \dots, c_m)$ 是开口朝下的严格凹函数：只要微元物性满足定容比热容 $c_v &gt; 0$（热稳定：吸热必升温）、等温压缩系数 $\chi_T &gt; 0$（力学稳定：加压必缩容）以及恒温恒压化学势矩阵 $\left(\partial\mu_k/\partial c_l\right)_{T,p}$ 正定（扩散稳定：溶质不会自发反聚），无论参考定态离平衡态多远，式 (31) 展开为温度、体积与浓度扰动后恒为严格负定的三项平方和（记 $v_k$ 为第 $k$ 组分偏比容）：</p>
+
+      <div class="eq-block">
+$$
+\delta^2 s = -\frac{1}{T}\left[\frac{c_v}{T}(\delta T)^2 + \frac{1}{\chi_T v}\left(\delta v - \sum_k v_k\,\delta c_k\right)^2 + \sum_{k,l}\left(\frac{\partial\mu_k}{\partial c_l}\right)_{T,p}\delta c_k\,\delta c_l\right] &lt; 0. \tag{32}
+$$
+      </div>
+
+      <p>将单位质量二阶超熵乘以质量密度 $\rho$ 并在全空间控制体 $V$ 上积分，即直接给出严格负定的全局二阶超熵 Lyapunov 泛函：</p>
+
+      <div class="eq-block">
+$$
+\delta^2 S = \int_V \rho\,\delta^2 s\,dV &lt; 0. \tag{33}
+$$
+      </div>
+
+      <p>只要微元局部物性稳定，对一切非零状态扰动均有 $\delta^2 S &lt; 0$；若系统还包含宏观流体对流速度扰动 $\delta\mathbf{v}$（如 Bénard 热对流），Glansdorff 与 Prigogine 只需在 $\delta^2 s$ 中叠加上同样严格负定的单位质量扰动动能项 $-\frac{1}{T}|\delta\mathbf{v}|^2$ 构成广义超熵 $\delta^2 z = \delta^2 s - \frac{1}{T}|\delta\mathbf{v}|^2 &lt; 0$，这只顶点在参考定态处为零的倒扣 Lyapunov 碗依然严格保持。</p>
+
+      <h3 class="subsection-heading">4.2 超熵产生推导与失稳分岔机理</h3>
+
+      <p>既然 $\delta^2 S \le 0$ 仅在无扰动参考定态处取极大值零，定态的稳定性就完全取决于受扰后 $\delta^2 S$ 的时间导数符号：若 $\partial_t(\delta^2 S) &gt; 0$，负值 $\delta^2 S$ 单调递增爬回碗顶零点，扰动消亡而定态稳定；唯有当 $\partial_t(\delta^2 S) &lt; 0$ 时，$\delta^2 S$ 才会向更深负值滑落，使扰动得以放大。</p>
+
+      <p>考察宏观静止（流速 $\mathbf{v} = 0$）的多组分反应–扩散–导热非平衡定态：此时随体物质导数直接退化为固定空间点的时间偏导 $\frac{d}{dt} = \frac{\partial}{\partial t}$，且由式 (17b) 知各点总质量密度与比容不随时间变化（$\frac{\partial\rho}{\partial t} = 0,\ \frac{\partial v}{\partial t} = 0$，定容微扰下 $\delta v = 0$）。将 $\delta v = 0$ 代入式 (31)，二阶超熵简化为：</p>
+
+      <div class="eq-block">
+$$
+\delta^2 s = \delta\!\left(\frac{1}{T}\right)\delta u - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\delta c_k.
+$$
+      </div>
+
+      <p>对其关于时间 $t$ 应用乘积求导法则完整拆开为四项：</p>
+
+      <div class="eq-block">
+$$
+\frac{\partial(\delta^2 s)}{\partial t} = \frac{\partial}{\partial t}\!\left[\delta\!\left(\frac{1}{T}\right)\right]\delta u + \delta\!\left(\frac{1}{T}\right)\frac{\partial(\delta u)}{\partial t} - \sum_k \frac{\partial}{\partial t}\!\left[\delta\!\left(\frac{\mu_k}{T}\right)\right]\delta c_k - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\frac{\partial(\delta c_k)}{\partial t}.
+$$
+      </div>
+
+      <p>由式 (31) 的一阶全变分展开可知（其中参考定态处的二阶偏导系数不随时间 $t$ 变化）：</p>
+
+      <div class="eq-block">
+$$
+\delta\!\left(\frac{1}{T}\right) = \frac{\partial^2 s}{\partial u^2}\delta u + \sum_k \frac{\partial^2 s}{\partial c_k\,\partial u}\delta c_k,
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+-\delta\!\left(\frac{\mu_k}{T}\right) = \frac{\partial^2 s}{\partial u\,\partial c_k}\delta u + \sum_l \frac{\partial^2 s}{\partial c_l\,\partial c_k}\delta c_l.
+$$
+      </div>
+
+      <p>将以上两式对时间求导后代入前面四项展开式的第一项与第三项，并利用二阶混合偏导对称性 $\frac{\partial^2 s}{\partial u\,\partial c_k} = \frac{\partial^2 s}{\partial c_k\,\partial u}$ 与 $\frac{\partial^2 s}{\partial c_l\,\partial c_k} = \frac{\partial^2 s}{\partial c_k\,\partial c_l}$ 重新提取公因式 $\frac{\partial(\delta u)}{\partial t}$ 与 $\frac{\partial(\delta c_k)}{\partial t}$，第一项减第三项严格等于第二项减第四项，合并得到：</p>
+
+      <div class="eq-block">
+$$
+\frac{\partial(\delta^2 s)}{\partial t} = 2\left[\delta\!\left(\frac{1}{T}\right)\frac{\partial(\delta u)}{\partial t} - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\frac{\partial(\delta c_k)}{\partial t}\right].
+$$
+      </div>
+
+      <p>将上式两端同除以 $2$ 并同乘定常密度 $\rho$，直接与第 3.2 节守恒律左端对齐：</p>
+
+      <div class="eq-block">
+$$
+\frac{1}{2}\rho\frac{\partial(\delta^2 s)}{\partial t} = \delta\!\left(\frac{1}{T}\right)\rho\frac{\partial(\delta u)}{\partial t} - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\rho\frac{\partial(\delta c_k)}{\partial t}. \tag{34}
+$$
+      </div>
+
+      <p>接下来写出第 3.2 节随体内能守恒式 (19) 与组分守恒式 (17a) 在 $\mathbf{v} = 0$ 下的形式：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{\partial u}{\partial t} = -\nabla\cdot\mathbf{J}_q,
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\rho\frac{\partial c_k}{\partial t} = -\nabla\cdot\mathbf{J}_k + \sum_r \nu_{kr} J_r.
+$$
+      </div>
+
+      <p>对以上两式等号两边直接取一阶微扰变分 $\delta$（因总密度 $\rho$ 与化学计量系数 $\nu_{kr}$ 不变，且线性微分算符 $\frac{\partial}{\partial t}$、$\nabla\cdot$ 与变分 $\delta$ 可直接交换次序），一步得到扰动量所满足的守恒方程：</p>
+
+      <div class="eq-block">
+$$
+\rho\frac{\partial(\delta u)}{\partial t} = -\nabla\cdot(\delta\mathbf{J}_q), \tag{35a}
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\rho\frac{\partial(\delta c_k)}{\partial t} = -\nabla\cdot(\delta\mathbf{J}_k) + \sum_r \nu_{kr}\,\delta J_r. \tag{35b}
+$$
+      </div>
+
+      <p>将式 (35a) 与式 (35b) 原封不动代入式 (34) 右端，并去括号逐项展开（注意第二项负负得正）：</p>
+
+      <div class="eq-block">
+$$
+\frac{1}{2}\rho\frac{\partial(\delta^2 s)}{\partial t} = -\delta\!\left(\frac{1}{T}\right)\nabla\cdot(\delta\mathbf{J}_q) + \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\nabla\cdot(\delta\mathbf{J}_k) - \sum_k \sum_r \nu_{kr}\,\delta\!\left(\frac{\mu_k}{T}\right)\delta J_r.
+$$
+      </div>
+
+      <p>首先化简上式右端最后一项化学反应双求和：由第 3.3 节式 (21) 化学亲和势定义 $A_r := -\sum_k \nu_{kr}\mu_k$，两端同除以 $T$ 并取一阶变分（化学计量系数 $\nu_{kr}$ 为常数），可得 $\delta\!\left(\frac{A_r}{T}\right) = -\sum_k \nu_{kr}\,\delta\!\left(\frac{\mu_k}{T}\right)$；交换双求和次序后，最后一项直接化为：</p>
+
+      <div class="eq-block">
+$$
+-\sum_k \sum_r \nu_{kr}\,\delta\!\left(\frac{\mu_k}{T}\right)\delta J_r = \sum_r \left[-\sum_k \nu_{kr}\,\delta\!\left(\frac{\mu_k}{T}\right)\right]\delta J_r = \sum_r \delta J_r\,\delta\!\left(\frac{A_r}{T}\right).
+$$
+      </div>
+
+      <p>接着对前两项分别套用第 3.3 节用过的散度乘积法则 $\phi\,\nabla\cdot\mathbf{A} = \nabla\cdot(\phi\mathbf{A}) - \mathbf{A}\cdot\nabla\phi$：</p>
+
+      <div class="eq-block">
+$$
+-\delta\!\left(\frac{1}{T}\right)\nabla\cdot(\delta\mathbf{J}_q) = -\nabla\cdot\!\left[\delta\!\left(\frac{1}{T}\right)\delta\mathbf{J}_q\right] + \delta\mathbf{J}_q\cdot\nabla\!\left[\delta\!\left(\frac{1}{T}\right)\right],
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\sum_k \delta\!\left(\frac{\mu_k}{T}\right)\nabla\cdot(\delta\mathbf{J}_k) = \nabla\cdot\!\left[\sum_k \delta\!\left(\frac{\mu_k}{T}\right)\delta\mathbf{J}_k\right] - \sum_k \delta\mathbf{J}_k\cdot\nabla\!\left[\delta\!\left(\frac{\mu_k}{T}\right)\right].
+$$
+      </div>
+
+      <p>将以上三块结果代回并把两个纯散度项合并至同一个负散度算符 $-\nabla\cdot[\cdots]$ 内（提取负号后第二个散度项前由加号变为减号），即得式 (36)：</p>
+
+      <div class="eq-block">
+$$
+\frac{1}{2}\rho\frac{\partial(\delta^2 s)}{\partial t} = -\nabla\cdot\!\left[\delta\!\left(\frac{1}{T}\right)\delta\mathbf{J}_q - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\delta\mathbf{J}_k\right] + \delta\mathbf{J}_q\cdot\nabla\!\left[\delta\!\left(\frac{1}{T}\right)\right] - \sum_k \delta\mathbf{J}_k\cdot\nabla\!\left[\delta\!\left(\frac{\mu_k}{T}\right)\right] + \sum_r \delta J_r\,\delta\!\left(\frac{A_r}{T}\right). \tag{36}
+$$
+      </div>
+
+      <p>现在将式 (36) 两端在空间边界固定不动的控制体容器 $V$ 上同时对体积积分：</p>
+
+      <p><strong>1.</strong> <strong>看等号左端体积分</strong>：由于各点总密度定常（$\frac{\partial\rho}{\partial t} = 0$）且容器 $V$ 的空间边界不随时间变化，时间偏导 $\frac{\partial}{\partial t}$ 可直接收入 $\rho$ 并提到体积分号外，结合式 (33) 的总超熵定义 $\delta^2 S = \int_V \rho\,\delta^2 s\,dV$，左端积分为：</p>
+
+      <div class="eq-block">
+$$
+\int_V \frac{1}{2}\rho\frac{\partial(\delta^2 s)}{\partial t}\,dV = \frac{1}{2}\int_V \frac{\partial(\rho\,\delta^2 s)}{\partial t}\,dV = \frac{1}{2}\frac{\partial}{\partial t}\!\left(\int_V \rho\,\delta^2 s\,dV\right) = \frac{1}{2}\frac{\partial(\delta^2 S)}{\partial t}.
+$$
+      </div>
+
+      <p><strong>2.</strong> <strong>看等号右端首项散度的体积分</strong>：应用 Gauss 散度定理将其转化为穿过容器外表面 $\partial V$（单位外法向矢量为 $\mathbf{n}$，面积微元 $d\mathbf{A} = \mathbf{n}\,dA$）的面积分：</p>
+
+      <div class="eq-block">
+$$
+-\int_V \nabla\cdot\!\left[\delta\!\left(\frac{1}{T}\right)\delta\mathbf{J}_q - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)\delta\mathbf{J}_k\right] dV = -\oint_{\partial V} \left[\delta\!\left(\frac{1}{T}\right)(\mathbf{n}\cdot\delta\mathbf{J}_q) - \sum_k \delta\!\left(\frac{\mu_k}{T}\right)(\mathbf{n}\cdot\delta\mathbf{J}_k)\right] dA.
+$$
+      </div>
+
+      <p>无论是容器外壁维持恒温、恒化学势的定常边界（外壁温度与化学势被外部热库/原料库固定，故边界上扰动为零：$\left.\delta(1/T)\right|_{\partial V} = 0$ 且 $\left.\delta(\mu_k/T)\right|_{\partial V} = 0$），还是外壁绝热且不透物质的封闭边界（边界上法向通量扰动为零：$\left.\mathbf{n}\cdot\delta\mathbf{J}_q\right|_{\partial V} = 0$ 且 $\left.\mathbf{n}\cdot\delta\mathbf{J}_k\right|_{\partial V} = 0$），上式面积分的被积函数在 $\partial V$ 上处处为零，故整个边界面积分恒等于零。</p>
+
+      <p><strong>3.</strong> <strong>将右端剩余三项认回共轭广义力的扰动</strong>：由于空间梯度算符 $\nabla$ 与同一时刻的状态微扰 $\delta$ 可直接交换次序（例如 $\nabla[\delta(1/T)] = \nabla(1/T) - \nabla(1/T^0) = \delta[\nabla(1/T)]$），对照第 3.4 节流–力配对表中的三类广义力定义，其微扰依次为：</p>
+
+      <div class="eq-block">
+$$
+\delta\mathbf{X}_q := \delta\!\left[\nabla\!\left(\frac{1}{T}\right)\right] = \nabla\!\left[\delta\!\left(\frac{1}{T}\right)\right],
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\delta\mathbf{X}_k := \delta\!\left[-\nabla\!\left(\frac{\mu_k}{T}\right)\right] = -\nabla\!\left[\delta\!\left(\frac{\mu_k}{T}\right)\right],
+$$
+      </div>
+
+      <div class="eq-block">
+$$
+\delta X_r := \delta\!\left(\frac{A_r}{T}\right).
+$$
+      </div>
+
+      <p>将以上三式代回（注意扩散项前的减号已收入 $\delta\mathbf{X}_k$ 定义内，故变为加号），并统一记第 $\rho$ 个不可逆过程相对于参考定态的扰动通量为 $\delta J_\rho$、扰动广义力为 $\delta X_\rho$，即完整导出 Glansdorff–Prigogine 超熵产生方程：</p>
+
+      <div class="eq-block">
+$$
+\frac{1}{2}\frac{\partial(\delta^2 S)}{\partial t} = \int_V \left(\delta\mathbf{J}_q\cdot\delta\mathbf{X}_q + \sum_k \delta\mathbf{J}_k\cdot\delta\mathbf{X}_k + \sum_r \delta J_r\,\delta X_r\right)dV = \int_V \sum_\rho \delta J_\rho\,\delta X_\rho\,dV, \tag{37}
+$$
+      </div>
+
+      <p>其中积分核 $\sum_\rho \delta J_\rho\,\delta X_\rho$ 称为局域超熵产生率（excess entropy production）。</p>
+
+      <p>对比平衡态与远离平衡定态可以一眼看清式 (37) 的物理突破：围绕平衡态展开时，定态基底通量与基底力均为零，故 $\delta J_\rho = J_\rho$、$\delta X_\rho = X_\rho$，式 (37) 右端直接退化为恒正的总熵产生率 $P = \int_V \sum_\rho J_\rho X_\rho\,dV &gt; 0$，平衡态具有无条件普适稳定性；同理在近平衡线性区内，$\delta J_\rho = \sum_\lambda L_{\rho\lambda}\delta X_\lambda$ 且矩阵对称部正定，超熵产生依然恒正，一切空间涨落必被抹平。唯有在远离平衡的强非线性区，当体系包含自催化化学反应（如 Brusselator 模型核心步骤 $A + 2X \to 3X$）或热膨胀浮力正反馈时，局面才发生逆转：以 $A + 2X \to 3X$ 为例，在外部高浓度原料 $A$ 持续供给下，若某处中间产物 $X$ 质量分数偶然微增 $\delta c_X &gt; 0$，一方面生成物增多抬高化学势 $\mu_X$ 从而削弱正向反应亲和势 $A_r = \mu_A - \mu_X$，使热力学驱动力扰动为负值 $\delta X_r = -\frac{1}{T}\delta\mu_X &lt; 0$；另一方面两个 $X$ 分子作为自催化剂加速碰撞，使质量作用反应速率 $J_r \propto c_A c_X^2$ 急剧增大即 $\delta J_r &gt; 0$。两者相乘给出严格为负的局域超熵产生 $\delta J_r\,\delta X_r &lt; 0$，物理上等效于将外部原料库能量泵入涨落模态的“负微分热力学阻尼”。一旦外部驱动跨越临界阈值使该负项压倒常规正定扩散耗散 $\delta\mathbf{J}_X\cdot\delta\mathbf{X}_X &gt; 0$，式 (37) 总积分跌破零值，均匀热力学分支便失稳分岔，微小涨落被放大并锁定在时间周期振荡的化学时钟（Hopf 分岔）或空间周期排列的图灵斑图与 Bénard 对流胞上——这便是 Prigogine 命名的“耗散结构”（dissipative structures），即依靠远离平衡下持续物质能量吞吐与不可逆耗散来维持的宏观时空有序结构。</p>
+
+      <p>最后从非线性动力系统角度客观界定式 (37) 的数学边界：超熵产生积分非负 $\int_V \sum_\rho \delta J_\rho\,\delta X_\rho\,dV \ge 0$ 是参考非平衡定态稳定的充分条件而非充要条件；超熵产生转负是系统发生分岔失稳、涌现耗散结构的热力学必要门槛，而精确求取分岔临界阈值与分岔后图案波形，则需在此基础上进一步联立式 (35) 的非线性反应扩散或流体扰动偏微分方程组求解特征谱与分岔分支。</p>
+    </section>
+    <section class="paper-section" id="s5">
+      <h2 class="section-heading">
+        <span class="section-num">§ 5</span>
+        <span class="section-title">演进脉络与各家贡献评述</span>
+      </h2>
+
+      <p>纵观非平衡热力学跨越百余年的理论演进，其核心脉络是一部逐步放宽平衡假设、将微观统计对称性与宏观连续介质守恒律深度融合的历史。经典平衡热力学确立了熵增方向与化学势语言，却止步于无时间尺度的静态极值；Onsager (1931) 借微观时间反演可逆性与涨落回归假设率先在近平衡线性区打通了耦合输运系数的对称约束；Eckart (1940)、Meixner (1941–1943)、de Donder (1922–1936)、Prigogine (1947) 与 de Groot 和 Mazur (1962) 通过局域热力学平衡公设将这套代数关系提升为与质量、动量、内能守恒律严密自洽的连续场偏微分体系；Glansdorff 与 Prigogine (1971) 则进一步利用局域熵的二阶负定变分突破近平衡限制，从热力学内部阐明了远离平衡开放系统由不可逆耗散涌现宏观有序结构的动力学机理。</p>
+
+      <p>上述非平衡热力学体系深刻刻画了开放连续介质内部物质输运与能量耗散的自发演化机理；当研究对象进一步拓展至包含外部主动执行器输入、传感器边界观测与受控功率交互的现代复杂工程网络时，这套内部守恒与耗散结构便与控制科学中的状态空间端口理论及耗散动力系统供给率不等式自然衔接，共同构成现代端口哈密顿开放系统建模的物理源头（详见平行姊妹篇 &lt;mention url="https://app.notion.com/p/43e5007ea5da81b9ae0fdaf7c00beeac"&gt;受控开放系统：状态空间、滤波与端口能量公式推导&lt;/mention&gt;）。</p>
+    </section>
+    <section class="paper-section" id="s6">
+      <h2 class="section-heading">
+        <span class="section-num">文献</span>
+        <span class="section-title">参考文献</span>
+      </h2>
+
+      <ol class="ref-list">
+
+        <li>S. Carnot, <em>Réflexions sur la puissance motrice du feu et sur les machines propres à développer cette puissance</em>, Bachelier, Paris, 1824.</li>
+
+        <li>R. Clausius, "Über die bewegende Kraft der Wärme und die Gesetze, welche sich daraus für die Wärmelehre selbst ableiten lassen," <em>Ann. Phys.</em>, <strong>155</strong>(3), 368–397; <strong>155</strong>(4), 500–524, 1850.</li>
+
+        <li>W. Thomson (Lord Kelvin), "On the dynamical theory of heat, Part V: Thermo-electric currents," <em>Trans. R. Soc. Edinb.</em>, <strong>21</strong>(1), 123–171, 1854.</li>
+
+        <li>R. Clausius, "Über verschiedene für die Anwendung bequeme Formen der Hauptgleichungen der mechanischen Wärmetheorie," <em>Ann. Phys.</em>, <strong>201</strong>(7), 353–400, 1865.</li>
+
+        <li>J. W. Gibbs, "On the equilibrium of heterogeneous substances," <em>Trans. Conn. Acad. Arts Sci.</em>, <strong>3</strong>, 108–248 (1876); 343–524 (1878).</li>
+
+        <li>L. Boltzmann, "Über die Beziehung zwischen dem zweiten Hauptsatze der mechanischen Wärmetheorie und der Wahrscheinlichkeitsrechnung respektive den Sätzen über das Wärmegleichgewicht," <em>Sitzungsber. Kaiserl. Akad. Wiss. Wien, Math.-Naturwiss. Cl.</em>, <strong>76</strong>(2), 373–435, 1877.</li>
+
+        <li>H. von Helmholtz, "Studien über electrische Grenzschichten," <em>Ann. Phys.</em>, <strong>243</strong>(7), 337–382, 1879.</li>
+
+        <li>L. Boltzmann, "Zur Theorie der thermoelektrischen Erscheinungen," <em>Sitzungsber. Kaiserl. Akad. Wiss. Wien, Math.-Naturwiss. Cl.</em>, <strong>96</strong>(2), 1258–1297, 1887.</li>
+
+        <li>P. Curie, "Sur la symétrie dans les phénomènes physiques, symétrie d'un champ électrique et d'un champ magnétique," <em>J. Phys. Theor. Appl.</em>, <strong>3</strong>(1), 393–415, 1894.</li>
+
+        <li>A. Einstein, "Theorie der Opaleszenz von homogenen Flüssigkeiten und Flüssigkeitsgemischen in der Nähe des kritischen Zustandes," <em>Ann. Phys.</em>, <strong>338</strong>(16), 1275–1298, 1910.</li>
+
+        <li>T. De Donder, "L'affinité; applications aux gaz parfaits," <em>Bull. Cl. Sci. Acad. R. Belg.</em>, <strong>8</strong>, 197–205, 1922.</li>
+
+        <li>T. De Donder, <em>L'Affinité</em>, Gauthier-Villars, Paris, 1927; T. De Donder and P. Van Rysselberghe, <em>Thermodynamic Theory of Affinity: A Book of Principles</em>, Stanford University Press, Stanford, CA, 1936.</li>
+
+        <li>L. Onsager, "Reciprocal relations in irreversible processes. I," <em>Phys. Rev.</em>, <strong>37</strong>(4), 405–426, 1931a.</li>
+
+        <li>L. Onsager, "Reciprocal relations in irreversible processes. II," <em>Phys. Rev.</em>, <strong>38</strong>(12), 2265–2279, 1931b.</li>
+
+        <li>C. Eckart, "The thermodynamics of irreversible processes. I. The simple fluid; II. Fluid mixtures," <em>Phys. Rev.</em>, <strong>58</strong>(3), 267–275, 1940.</li>
+
+        <li>J. Meixner, "Zur Thermodynamik der irreversiblen Prozesse in Gasen mit chemisch reagierenden, dissoziierenden und anregbaren Komponenten," <em>Ann. Phys.</em>, <strong>435</strong>(4), 244–270, 1943 (see also <em>Ann. Phys.</em>, <strong>431</strong>(7–8), 505–534, 1941).</li>
+
+        <li>H. B. G. Casimir, "On Onsager's principle of microscopic reversibility," <em>Rev. Mod. Phys.</em>, <strong>17</strong>(2–3), 343–350, 1945.</li>
+
+        <li>I. Prigogine, "Modération et transformations irréversibles des systèmes ouverts," <em>Bull. Cl. Sci. Acad. R. Belg.</em>, <strong>31</strong>, 600–606, 1945.</li>
+
+        <li>I. Prigogine, <em>Étude Thermodynamique des Phénomènes Irréversibles</em>, Dunod, Paris &amp; Desoer, Liège, 1947.</li>
+
+        <li>I. Prigogine, "Le domaine de validité de la thermodynamique des phénomènes irréversibles," <em>Physica</em>, <strong>15</strong>(1–2), 272–284, 1949.</li>
+
+        <li>S. R. de Groot, <em>Thermodynamics of Irreversible Processes</em>, North-Holland, Amsterdam, 1951.</li>
+
+        <li>A. M. Turing, "The chemical basis of morphogenesis," <em>Philos. Trans. R. Soc. Lond. B</em>, <strong>237</strong>(641), 37–72, 1952.</li>
+
+        <li>B. P. Belousov, "A periodic reaction and its mechanism," in <em>Collection of Short Papers on Radiation Medicine for 1958</em>, Medgiz, Moscow, pp. 145–147, 1959; A. M. Zhabotinsky, "Periodic processes of malonic acid oxidation in a liquid phase," <em>Biofizika</em>, <strong>9</strong>, 306–311, 1964.</li>
+
+        <li>S. R. de Groot and P. Mazur, <em>Non-Equilibrium Thermodynamics</em>, North-Holland, Amsterdam, 1962 (reprinted by Dover, New York, 1984).</li>
+
+        <li>I. Prigogine, "Structure, dissipation and life," in <em>Theoretical Physics and Biology</em>, North-Holland, Amsterdam, pp. 23–52, 1969.</li>
+
+        <li>P. Glansdorff and I. Prigogine, <em>Thermodynamic Theory of Structure, Stability and Fluctuations</em>, Wiley-Interscience, London, 1971.</li>
+
+        <li>I. Prigogine, "Time, structure, and fluctuations," <em>Science</em>, <strong>201</strong>(4358), 777–785, 1978.</li>
+
+      </ol>
+    </section>
+
+  </main>
+</div>
+
+<footer class="paper-footer">
+  <div class="footer-sig">
+    <div class="footer-avatar"></div>
+    <div>
+      <div class="footer-name">Jinpeng Xin</div>
+      <div class="footer-bio">同济大学 · 连续介质与多相系统建模</div>
+    </div>
+  </div>
+  <a href="../blog.html" class="footer-back">← 返回博客</a>
+</footer>
+
+<!-- Lightbox -->
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <button class="lightbox-close" id="lightboxClose">✕</button>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<script>
+/* ── Reading progress bar ─────────────────────── */
+const bar = document.getElementById('readingProgress');
+window.addEventListener('scroll', () => {
+  const d = document.documentElement;
+  const denom = d.scrollHeight - d.clientHeight;
+  bar.style.width = (denom > 0 ? Math.min(d.scrollTop / denom * 100, 100) : 0) + '%';
+}, { passive: true });
+
+/* ── TOC active & read tracking ───────────────── */
+(function () {
+  const readSet = new Set();
+  const tocItems = document.querySelectorAll('.toc-item');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id;
+      tocItems.forEach(item => {
+        const t = item.dataset.target;
+        item.classList.toggle('active', t === id);
+        if (t !== id && readSet.has(t)) item.classList.add('read');
+      });
+      readSet.add(id);
+    });
+  }, { rootMargin: '-15% 0px -72% 0px' });
+  document.querySelectorAll('.paper-section').forEach(s => obs.observe(s));
+})();
+
+/* ── Section heading sweep ────────────────────── */
+(function () {
+  const sweepObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const h = e.target.querySelector('.section-heading');
+      if (h && !h.classList.contains('swept')) {
+        setTimeout(() => h.classList.add('swept'), 60);
+      }
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.paper-section').forEach(s => sweepObs.observe(s));
+})();
+
+/* ── Figure lightbox ──────────────────────────── */
+(function () {
+  const overlay = document.getElementById('lightboxOverlay');
+  const img = document.getElementById('lightboxImg');
+  const closeBtn = document.getElementById('lightboxClose');
+  document.querySelectorAll('.fig-wrapper[data-zoom]').forEach(el => {
+    el.addEventListener('click', () => {
+      img.src = el.dataset.zoom;
+      overlay.classList.add('open');
+    });
+  });
+  function close() { overlay.classList.remove('open'); }
+  overlay?.addEventListener('click', close);
+  closeBtn?.addEventListener('click', e => { e.stopPropagation(); close(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
+</body>
+</html>
