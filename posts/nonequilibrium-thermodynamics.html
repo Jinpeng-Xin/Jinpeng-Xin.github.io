@@ -39,6 +39,101 @@
       max-width: 540px;
       margin: 0 auto;
     }
+    /* ── Historical Scholar Portrait Galleries ─────────────── */
+    .scholar-figure {
+      margin: 1.85rem 0 2.05rem;
+      text-align: center;
+    }
+    .scholar-gallery {
+      display: grid;
+      gap: 0.85rem;
+      text-align: left;
+    }
+    .scholar-gallery.cols-4 {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .scholar-gallery.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+      max-width: 650px;
+      margin: 0 auto;
+    }
+    .scholar-gallery.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+      max-width: 436px;
+      margin: 0 auto;
+    }
+    .scholar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .scholar-card:hover {
+      border-color: var(--border-mid);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+    }
+    .scholar-photo {
+      width: 100%;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      background: #eceef2;
+      cursor: zoom-in;
+      position: relative;
+    }
+    .scholar-photo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 18%;
+      filter: grayscale(22%) contrast(1.02);
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+    .scholar-card:hover .scholar-photo img {
+      transform: scale(1.03);
+      filter: grayscale(0%) contrast(1.03);
+    }
+    .scholar-info {
+      padding: 0.58rem 0.68rem 0.66rem;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .scholar-name {
+      font-size: 0.81rem;
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.28;
+      letter-spacing: -0.01em;
+    }
+    .scholar-years {
+      font-size: 0.7rem;
+      color: var(--text-light);
+      margin-top: 0.1rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .scholar-role {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin-top: 0.34rem;
+      padding-top: 0.34rem;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 680px) {
+      .scholar-gallery.cols-4,
+      .scholar-gallery.cols-3 {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: none;
+      }
+      .scholar-gallery.cols-2 {
+        grid-template-columns: repeat(2, 1fr);
+        max-width: none;
+      }
+    }
     .ref-list {
       margin: 0.8rem 0 1.2rem;
       padding-left: 1.55rem;
@@ -231,6 +326,52 @@ $$
 
       <p>但 Thomson 本人在 1854 年论文中便坦承这一剥离只能作为热力学两大定律之外的独立假设，无法从经典热力学中严格证出；随后 Boltzmann (1887) 更从宏观上指出了这一假想可逆极限在物理上的根本矛盾：焦耳发热功率 $I^2 R$ 与电流平方成正比，虽可通过令电流 $I$ 趋于无穷小来压低，但不可逆 Fourier 导热功率正比于导线截面积与长度之比 $A/L$，而导线电阻 $R$ 却反比于 $A/L$——若把导线做细做长以阻断不可逆漏热，电阻与焦耳耗散便急剧发散；若把导线做粗做短以消除电阻耗散，不可逆导热漏热又急剧发散。因此在任何真实导体材料中，绝不存在一种几何尺寸或实验极限能同时关掉焦耳发热与热传导而实现真正可逆的热电卡诺循环。</p>
 
+      <figure class="scholar-figure">
+        <div class="scholar-gallery cols-4">
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/clausius.jpg">
+            <img src="../assets/portraits/clausius.jpg" alt="Rudolf Clausius" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Rudolf Clausius</div>
+            <div class="scholar-years">1822–1888</div>
+            <div class="scholar-role">引入状态函数熵，确立热力学第二定律（1850, 1865）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/gibbs.jpg">
+            <img src="../assets/portraits/gibbs.jpg" alt="J. Willard Gibbs" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">J. Willard Gibbs</div>
+            <div class="scholar-years">1839–1903</div>
+            <div class="scholar-role">创立化学势与多组分平衡微分基本关系（1876–1878）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/kelvin.jpg">
+            <img src="../assets/portraits/kelvin.jpg" alt="Lord Kelvin (W. Thomson)" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Lord Kelvin (W. Thomson)</div>
+            <div class="scholar-years">1824–1907</div>
+            <div class="scholar-role">发现热电偶 Peltier–Seebeck 定量关系（1854）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/helmholtz.jpg">
+            <img src="../assets/portraits/helmholtz.jpg" alt="Hermann von Helmholtz" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Hermann von Helmholtz</div>
+            <div class="scholar-years">1821–1894</div>
+            <div class="scholar-role">揭示多孔介质电渗与流动电流交叉规律（1879）</div>
+          </div>
+        </div>
+        </div>
+        <figcaption class="fig-caption">平衡态热力学与早期交叉输运规律代表人物：Clausius 与 Gibbs 奠定熵与化学势微分体系，Lord Kelvin 与 Helmholtz 率先发现热电与流电交叉输运的定量对称。</figcaption>
+      </figure>
+
       <p>进入 20 世纪后，随着 Clausius 熵理论、Gibbs 化学势方程与 Rayleigh 耗散函数思想的汇合，物理学家逐步认识到：要把热电、热扩散、电渗等物理量纲各异的交叉输运现象纳入同一套数学框架，不能直接拿电势梯度、温度梯度或压强梯度等日常经验梯度硬拼，而必须先回到式 (1) 计算系统内部每秒因不可逆过程新制造出多少熵。</p>
 
       <p>这里首先遇到一个基本概念问题：式 (1) 中的总熵 $S$ 原本是针对温度与电势处处均匀的平衡态块体定义的；当一根金属导线左热右冷、左端高电势右端低电势时，整根导线并不存在单一的全局温度 $T$，该如何定义它的熵？物理上的自然处理是将非均匀导线沿长度方向切分为许多极薄的微元小段：只要每一小段足够薄，段内温度与电势的空间起伏微乎其微，这一小段自身就近似处于局部平衡态，拥有明确定义的“局域熵”（local entropy），整根导线的总熵便是各微元局域熵的空间累加之和。</p>
@@ -371,6 +512,52 @@ $$
       <p>既然宏观唯象方程本身不包含交叉对称信息，Onsager (1931) 在 <em>Reciprocal Relations in Irreversible Processes</em> 上下两篇论文中彻底摒弃了 Thomson 与 Helmholtz 的人为准可逆剥离假设，转而考察孤立系统在热力学平衡态附近的微观自发涨落。</p>
 
       <p>为直观理解什么是平衡态涨落，不妨设想一个外壁完全刚性绝热、总能量 $E$、总体积 $V$ 与总粒子数 $N$ 严格固定的孤立双室容器，左右两室之间隔有一道允许热量与自由电子穿过的导热导电薄壁。从纯宏观视角看，放置足够长时间后左右两室温度处处相等、电势处处相等，系统静止在最大熵平衡态 $S_0$ 上不再变化。但放大到微观粒子尺度看，两室内部数以 $10^{23}$ 计的分子与电子仍在永不停歇地高速热运动并随机穿过隔板；在任意瞬间，完全出于碰撞的偶然性，左室可能恰好比平衡均值多涌入几个高动能粒子从而出现微小的内能偏离 $\alpha_1 = \Delta U_L$，也可能恰好比平衡均值多留驻几个电子从而出现微小的电荷偏离 $\alpha_2 = \Delta Q_L$。这种无需外部驱动、在平衡态附近自发涌现又迅速消退的微小宏观偏离，就是热力学涨落。</p>
+
+      <figure class="scholar-figure">
+        <div class="scholar-gallery cols-4">
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/boltzmann.jpg">
+            <img src="../assets/portraits/boltzmann.jpg" alt="Ludwig Boltzmann" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Ludwig Boltzmann</div>
+            <div class="scholar-years">1844–1906</div>
+            <div class="scholar-role">建立宏观熵与微观相容状态数对数关系（1877）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/einstein.jpg">
+            <img src="../assets/portraits/einstein.jpg" alt="Albert Einstein" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Albert Einstein</div>
+            <div class="scholar-years">1879–1955</div>
+            <div class="scholar-role">逆用 Boltzmann 关系建立宏观涨落分布（1910）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/onsager.jpg">
+            <img src="../assets/portraits/onsager.jpg" alt="Lars Onsager" loading="lazy" style="object-position:center 0%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Lars Onsager</div>
+            <div class="scholar-years">1903–1976</div>
+            <div class="scholar-role">提出涨落回归假设并证明倒易关系（1931，1968 诺奖）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/casimir.jpg">
+            <img src="../assets/portraits/casimir.jpg" alt="Hendrik B. G. Casimir" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Hendrik B. G. Casimir</div>
+            <div class="scholar-years">1909–2000</div>
+            <div class="scholar-role">引入时间反演奇偶宇称与外磁场倒易推广（1945）</div>
+          </div>
+        </div>
+        </div>
+        <figcaption class="fig-caption">微观涨落统计与线性倒易理论代表人物：Boltzmann 与 Einstein 建立约束熵涨落概率分布，Onsager 与 Casimir 由微观时间反演可逆性严格证出倒易对称关系。</figcaption>
+      </figure>
 
       <p>Boltzmann (1877) 建立了宏观熵与微观相容状态数之间的对数统计关系，Einstein (1910) 则将该关系逆向运用，指出某个偏离平衡的宏观涨落态之所以出现概率极低，正是因为能够凑出该偏离态的微观粒子排列方式远少于均匀平衡态。沿此脉络，用 $n$ 维向量 $\alpha$ 统一记录孤立系统偏离宏观平衡态的一组粗粒化宏观观测量，其共轭广义热力学力 $X_k$ 与平衡态等时系综平均算子 $\langle \cdot \rangle$ 分别定义为：</p>
 
@@ -537,6 +724,42 @@ $$
       <h3 class="subsection-heading">3.1 随体微元视角与局域 Gibbs 公设</h3>
 
       <p>Onsager (1931) 建立的线性倒易理论虽然解决了耦合输运矩阵的对称性，但其数学对象仍是有限个集总宏观变量 $\alpha_1, \dots, \alpha_n$ 或两端给定温差与电压的均匀块体。然而在真实的流体力学、大气海洋、传热传质与化学反应工程中，能量、密度与流速在空间每一点 $(\mathbf{r},t)$ 上连续分布且整体远离平衡：例如一侧紧贴高温热源、另一侧接触冷壁且内部伴随对流的流体，根本不存在单一的全局温度 $T$ 或全局平衡熵。20 世纪 40 年代至 60 年代初，Eckart (1940) 在单组分粘性导热流体研究中、Meixner (1941–1943) 与 Prigogine (1947) 在多组分反应扩散体系研究中，各自独立地将集总不可逆热力学推进为连续介质偏微分场论，并由 de Groot (1951) 及 de Groot 与 Mazur (1962) 在专著 <em>Non-Equilibrium Thermodynamics</em> 中集大成为标准连续介质非平衡热力学公理体系。</p>
+
+      <figure class="scholar-figure">
+        <div class="scholar-gallery cols-3">
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/eckart.jpg">
+            <img src="../assets/portraits/eckart.jpg" alt="Carl Eckart" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Carl Eckart</div>
+            <div class="scholar-years">1902–1973</div>
+            <div class="scholar-role">率先建立粘性导热流体连续场不可逆热力学（1940）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/degroot.jpg">
+            <img src="../assets/portraits/degroot.jpg" alt="Sybren R. de Groot" loading="lazy" style="object-position:center 15%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Sybren R. de Groot</div>
+            <div class="scholar-years">1916–1994</div>
+            <div class="scholar-role">系统建立连续介质非平衡热力学公理体系（1951, 1962）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/mazur.jpg">
+            <img src="../assets/portraits/mazur.jpg" alt="Peter Mazur" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Peter Mazur</div>
+            <div class="scholar-years">1922–2001</div>
+            <div class="scholar-role">与 de Groot 合著连续场经典专著（1962）</div>
+          </div>
+        </div>
+        </div>
+        <figcaption class="fig-caption">连续介质局域平衡非平衡热力学代表人物：Eckart 率先将不可逆热力学写入流体连续场，de Groot 与 Mazur 集大成建立标准连续场公理体系。</figcaption>
+      </figure>
 
       <p>为在流动的连续介质中避开繁琐的空间网格对流搬运项，最简洁直观的路径是采用跟随物质微元质心一起运动的<strong>随体微元视角</strong>。首先将第 1 节针对整体平衡态建立的式 (1) 折算为单位质量物质微元的表达：将式 (1) 中的各组分物质的量 $N_k$ 改按组分质量 $M_k$ 计（相应将摩尔质量并入单位质量化学势 $\mu_k$），移项得：</p>
 
@@ -956,6 +1179,32 @@ $$
 
       <p>失去全局热力学极值势函数后，Glansdorff 与 Prigogine (1971) 在专著 <em>Thermodynamic Theory of Structure, Stability and Fluctuations</em> 以及 Prigogine (1969, 1978) 在诺贝尔奖综述 <em>Time, Structure, and Fluctuations</em> 中采取了一条极为自然的推广路径：先看普通封闭平衡态 $S_0$，由于平衡态熵取极大值，一阶变分 $\delta S = 0$，平衡态稳定性本就完全由二阶曲率项 $\delta^2 S &lt; 0$（充当开口朝下的倒扣抛物碗型 Lyapunov 泛函）决定，且平衡态附近 $\delta^2 S$ 的时间导数直接等于恒正的总熵产生率 $\frac{1}{2}\partial_t(\delta^2 S) = P &gt; 0$，故一切涨落无条件衰减；那么，只要直接沿用第 3.1 节式 (15) 已经建立好的单位质量比熵函数 $s(u, v, c_1, \dots, c_m)$，挪到<strong>远离平衡的参考定态</strong> $(u^0, v^0, c_k^0)$ 旁边同样展开到二阶，无需任何变量切换即可检验这只局部倒扣的 Lyapunov 碗是否依然有效。</p>
 
+      <figure class="scholar-figure">
+        <div class="scholar-gallery cols-2">
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/prigogine.jpg">
+            <img src="../assets/portraits/prigogine.jpg" alt="Ilya Prigogine" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Ilya Prigogine</div>
+            <div class="scholar-years">1917–2003</div>
+            <div class="scholar-role">创立最小熵产生定理、超熵判据与耗散结构理论（1977 诺奖）</div>
+          </div>
+        </div>
+        <div class="scholar-card">
+          <div class="scholar-photo" data-zoom="../assets/portraits/turing.jpg">
+            <img src="../assets/portraits/turing.jpg" alt="Alan M. Turing" loading="lazy" style="object-position:center 18%;">
+          </div>
+          <div class="scholar-info">
+            <div class="scholar-name">Alan M. Turing</div>
+            <div class="scholar-years">1912–1954</div>
+            <div class="scholar-role">提出反应–扩散失稳自发形成空间形态斑图（1952）</div>
+          </div>
+        </div>
+        </div>
+        <figcaption class="fig-caption">远离平衡自组织与耗散结构代表人物：Prigogine 建立最小熵产生定理、二阶超熵判据与耗散结构理论，Turing 揭示反应–扩散失稳涌现空间有序斑图的动力学机制。</figcaption>
+      </figure>
+
       <p>围绕远离平衡的参考定态分布 $(u^0(\mathbf{r}), v^0(\mathbf{r}), c_k^0(\mathbf{r}))$ 施加固定的微小局域状态扰动 $(\delta u, \delta v, \delta c_k)$，将比熵 $s(u, v, c_1, \dots, c_m)$ 按多元泰勒级数展开至二阶项：</p>
 
       <div class="eq-block">
@@ -1313,12 +1562,12 @@ window.addEventListener('scroll', () => {
   document.querySelectorAll('.paper-section').forEach(s => sweepObs.observe(s));
 })();
 
-/* ── Figure lightbox ──────────────────────────── */
+/* ── Figure & portrait lightbox ───────────────── */
 (function () {
   const overlay = document.getElementById('lightboxOverlay');
   const img = document.getElementById('lightboxImg');
   const closeBtn = document.getElementById('lightboxClose');
-  document.querySelectorAll('.fig-wrapper[data-zoom]').forEach(el => {
+  document.querySelectorAll('[data-zoom]').forEach(el => {
     el.addEventListener('click', () => {
       img.src = el.dataset.zoom;
       overlay.classList.add('open');
