@@ -1,0 +1,1271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>受控开放系统：从状态空间到端口能量 | Jinpeng Xin</title>
+  <link rel="stylesheet" href="./pinn-adam-lbfgs.css">
+
+  <!-- KaTeX (LaTeX rendering, Computer Modern math font) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body,{
+      delimiters:[
+        {left:'$$',right:'$$',display:true},
+        {left:'\\[',right:'\\]',display:true},
+        {left:'$',right:'$',display:false},
+        {left:'\\(',right:'\\)',display:false}
+      ],
+      throwOnError:false
+    })"></script>
+
+  <style>
+    .table-wrap { width: 100%; overflow-x: auto; margin: 1.25rem 0 1.6rem; }
+    .table-wrap .results-table { margin: 0; }
+    .eq-block { margin: 1.45rem 0; padding: 0.25rem 0; overflow-x: auto; overflow-y: hidden; }
+    .fig-block { margin: 1.7rem 0 1.9rem; text-align: center; }
+    .fig-block figcaption { margin-top: 0.65rem; font-size: 0.84rem; line-height: 1.65; color: var(--text-muted); text-align: left; }
+    .deriv-toggle {
+      margin: 1.15rem 0 1.4rem;
+      border: 1px solid var(--border);
+      border-radius: var(--r);
+      background: #faf9f6;
+      overflow: hidden;
+    }
+    .deriv-toggle summary {
+      padding: 0.72rem 1rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+      user-select: none;
+      list-style: none;
+    }
+    .deriv-toggle summary::-webkit-details-marker { display: none; }
+    .deriv-toggle summary::before {
+      content: '▸ ';
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .deriv-toggle[open] summary::before { content: '▾ '; }
+    .deriv-toggle[open] summary { border-bottom: 1px solid var(--border); }
+    .deriv-body { padding: 0.95rem 1.1rem 0.6rem; font-size: 0.94rem; }
+    .ref-list { margin: 0.8rem 0 1.2rem; padding-left: 1.55rem; display: flex; flex-direction: column; gap: 0.48rem; }
+    .ref-list li { font-size: 0.86rem; line-height: 1.65; color: var(--text-muted); }
+    .ref-list li em { color: var(--text); }
+  </style>
+</head>
+<body>
+
+<div class="reading-progress" id="readingProgress"></div>
+
+<nav class="post-nav" id="postNav">
+  <a href="../index.html" class="post-nav-logo">
+    <img src="https://jinpeng-assets.oss-cn-beijing.aliyuncs.com/%E4%B8%AA%E4%BA%BA%E4%B8%BB%E9%A1%B5/%E5%9F%BA%E6%9C%AC%E5%9B%BE%E7%89%87/logo3.0.svg" alt="Jinpeng Xin">
+  </a>
+  <a href="../blog.html" class="post-nav-back">← 返回博客</a>
+</nav>
+
+<header class="paper-header">
+  <h1 class="paper-title">
+    受控开放系统：从状态空间到端口能量
+    <span class="subtitle">能控能观对偶 · Kálmán 最优滤波 · 耗散不等式与端口哈密顿分解</span>
+  </h1>
+
+  <div class="paper-meta">
+    <span><strong>作者</strong>&nbsp;Jinpeng Xin</span>
+    <span><strong>日期</strong>&nbsp;2026 年 12 月 24 日</span>
+    <span><strong>地点</strong>&nbsp;同济大学</span>
+    <span><strong>关键词</strong>&nbsp;受控开放系统 · 状态空间 · 能控性与能观性 · Kálmán 滤波 · Willems 耗散性 · 端口哈密顿系统</span>
+  </div>
+
+  <div class="abstract-wrapper">
+    <div class="abstract-label">Abstract</div>
+    <div class="abstract-text">经典频域控制理论以零初始条件假定与传递函数黑箱刻画单输入单输出系统的稳态频率响应，却在零极点对消中掩盖内部失稳模态，难以处理多变量强耦合过程与外部随机扰动。本文作为《非平衡热力学：从倒易对称到耗散结构》的平行姊妹篇，沿现代控制科学与系统动力学脉络完整梳理受控开放系统的四重理论阶梯：首先以时域状态空间微分方程取代传递函数黑箱，借助矩阵指数状态转移算子与 Cayley–Hamilton 定理严格证明 Kálmán 能控性、能观性秩判据及对偶原理；继而在带噪离散与连续随机系统上，通过矩阵平方配方导出最优 Kálmán 滤波增益、Joseph 协方差方程与连续时间 Kálmán–Bucy Riccati 不确定度收支律；随后引入 Willems 储能函数与边界供给率耗散不等式，推导 KYP 正实引理、有限 L₂ 增益抑制与无源网络互联稳定性；最后建立端口哈密顿系统的显式几何分解，证明反对称守恒路由矩阵 J(x) 的零净功性质、半正定阻尼矩阵 R(x) 的不可逆耗散以及功率守恒互联下的代数封闭性。</div>
+  </div>
+</header>
+
+<div class="paper-layout">
+  <aside class="toc-panel">
+    <div class="toc-header">Contents</div>
+    <nav class="toc-nav" id="tocNav">
+      <a class="toc-item" href="#s0" data-target="s0">
+        <span class="toc-dot"></span>
+        <span class="toc-num">符号</span>
+        <span class="toc-label">主要符号说明</span>
+      </a>
+      <a class="toc-item" href="#s1" data-target="s1">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 1</span>
+        <span class="toc-label">状态空间与能控能观</span>
+      </a>
+      <a class="toc-item" href="#s2" data-target="s2">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 2</span>
+        <span class="toc-label">随机系统与最优滤波</span>
+      </a>
+      <a class="toc-item" href="#s3" data-target="s3">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 3</span>
+        <span class="toc-label">耗散性与供给率不等式</span>
+      </a>
+      <a class="toc-item" href="#s4" data-target="s4">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 4</span>
+        <span class="toc-label">端口哈密顿结构分解</span>
+      </a>
+      <a class="toc-item" href="#s5" data-target="s5">
+        <span class="toc-dot"></span>
+        <span class="toc-num">§ 5</span>
+        <span class="toc-label">演进脉络与双源汇流</span>
+      </a>
+      <a class="toc-item" href="#s6" data-target="s6">
+        <span class="toc-dot"></span>
+        <span class="toc-num">文献</span>
+        <span class="toc-label">参考文献</span>
+      </a>
+    </nav>
+  </aside>
+
+  <main class="paper-main">
+    <section class="paper-section" style="padding-top:0;border-top:none;">
+      <p>本文为 <a href="./nonequilibrium-thermodynamics.html" style="color:var(--accent);text-decoration:underline;">《非平衡热力学：从倒易对称到耗散结构》</a> 的平行姊妹篇。前者从平衡态热力学、微观涨落回归与局域平衡连续场出发，梳理开放物质体系内部自发输运与不可逆熵产生的演化规律；本文则沿现代控制科学与系统动力学脉络，完整推导开放受控系统的时域状态空间接口、随机噪声下的最优状态滤波、外部边界功率供给不等式，以及端口哈密顿系统内部守恒与耗散结构分解。</p>
+    </section>
+
+    <section class="paper-section" id="s0">
+      <h2 class="section-heading">
+        <span class="section-num">符号</span>
+        <span class="section-title">主要符号说明</span>
+      </h2>
+
+      <h3 class="subsection-heading">线性状态空间与能控、能观性符号</h3>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>符号</th><th>物理与数学含义</th><th>维数或约定</th></tr></thead>
+        <tbody>
+          <tr><td>$t, \tau, \Delta t$</td><td>连续时间变量、卷积积分哑变量与离散采样步长</td><td>$t, \tau \in \mathbb{R}$，$\Delta t > 0$，单位 $\mathrm{s}$</td></tr>
+          <tr><td>$x(t)$</td><td>承载系统历史演化记忆的内部状态列向量</td><td>$x(t) \in \mathbb{R}^n$</td></tr>
+          <tr><td>$u(t)$</td><td>外部执行器施加的控制输入列向量</td><td>$u(t) \in \mathbb{R}^m$</td></tr>
+          <tr><td>$y(t)$</td><td>外部边界传感器采集的观测输出列向量</td><td>$y(t) \in \mathbb{R}^p$</td></tr>
+          <tr><td>$A$</td><td>系统内部动力学状态矩阵</td><td>$A \in \mathbb{R}^{n\times n}$</td></tr>
+          <tr><td>$B$</td><td>外部控制输入通道耦合矩阵</td><td>$B \in \mathbb{R}^{n\times m}$</td></tr>
+          <tr><td>$C$</td><td>边界传感器观测映射矩阵</td><td>$C \in \mathbb{R}^{p\times n}$</td></tr>
+          <tr><td>$D$</td><td>输入至输出的直接馈通矩阵</td><td>$D \in \mathbb{R}^{p\times m}$</td></tr>
+          <tr><td>$I_n$</td><td>$n$ 阶单位矩阵</td><td>$I_n \in \mathbb{R}^{n\times n}$</td></tr>
+          <tr><td>$s = \sigma + j\omega$</td><td>复频率变量，$\sigma$ 为实衰减或生长率，$\omega$ 为角频率，$j=\sqrt{-1}$</td><td>$s \in \mathbb{C}$，单位 $\mathrm{s^{-1}}$</td></tr>
+          <tr><td>$\mathcal{L}[\cdot], G(s)$</td><td>单边 Laplace 变换算子与外部输入–输出传递函数矩阵</td><td>$Y(s)=\mathcal{L}[y(t)]$，$G(s) = C(sI_n - A)^{-1}B + D$</td></tr>
+          <tr><td>$e^{At}$</td><td>矩阵指数状态转移算子</td><td>$e^{At} = \sum_{j=0}^{\infty}\frac{(At)^j}{j!}$</td></tr>
+          <tr><td>$x_0, x_f, \Delta x$</td><td>初始状态、目标状态与净需驱动状态位移</td><td>$\Delta x = x_f - e^{At_1}x_0$</td></tr>
+          <tr><td>$W_c(t_1), W_o(t_1)$</td><td>区间 $[0,t_1]$ 上的能控性 Gram 矩阵与能观性 Gram 矩阵</td><td>$n\times n$ 对称半正定矩阵</td></tr>
+          <tr><td>$\mathcal{C}, \mathcal{O}$</td><td>Kálmán 能控性判据矩阵与能观性判据矩阵</td><td>$\mathcal{C}\in\mathbb{R}^{n\times nm}$，$\mathcal{O}\in\mathbb{R}^{np\times n}$</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 class="subsection-heading">随机状态空间与 Kálmán 最优滤波符号</h3>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>符号</th><th>物理与数学含义</th><th>维数或统计约定</th></tr></thead>
+        <tbody>
+          <tr><td>$k$</td><td>离散采样时刻指标</td><td>$k = 0, 1, 2, \dots$</td></tr>
+          <tr><td>$x_k, u_k, y_k$</td><td>第 $k$ 拍真实内部状态、确定性控制输入与带噪传感器测量值</td><td>$\mathbb{R}^n$、$\mathbb{R}^m$ 与 $\mathbb{R}^p$</td></tr>
+          <tr><td>$F, B_d, H$</td><td>离散时间一步状态转移矩阵、离散控制输入矩阵与观测矩阵</td><td>$\mathbb{R}^{n\times n}$、$\mathbb{R}^{n\times m}$ 与 $\mathbb{R}^{p\times n}$</td></tr>
+          <tr><td>$w_k, v_k$</td><td>零均值离散过程随机噪声与传感器测量随机噪声</td><td>$\mathbb{E}[w_k]=0$，$\mathbb{E}[v_k]=0$</td></tr>
+          <tr><td>$Q, R$</td><td>离散过程噪声协方差矩阵与观测噪声协方差矩阵</td><td>$Q \succeq 0$，$R \succ 0$</td></tr>
+          <tr><td>$\mathbb{E}[\cdot], \mathrm{tr}(\cdot)$</td><td>随机变量数学期望算子与方阵主对角元素求和迹算子</td><td>$\mathbb{E}[\lVert e\rVert^2] = \mathrm{tr}(\mathbb{E}[ee^T])$</td></tr>
+          <tr><td>$\delta_{kj}$</td><td>Kronecker 符号</td><td>$k=j$ 为 $1$，$k\ne j$ 为 $0$</td></tr>
+          <tr><td>$\hat{x}_k^-, \hat{x}_k^+$</td><td>第 $k$ 拍测量前先验状态估计与融合测量后后验最优状态估计</td><td>上标 $-$ 表先验，$+$ 表后验</td></tr>
+          <tr><td>$e_k^-, e_k^+$</td><td>先验状态估计误差与后验状态估计误差</td><td>$e_k^- = x_k - \hat{x}_k^-$，$e_k^+ = x_k - \hat{x}_k^+$</td></tr>
+          <tr><td>$P_k^-, P_k^+$</td><td>先验误差协方差矩阵与后验误差协方差矩阵</td><td>$n\times n$ 对称半正定矩阵</td></tr>
+          <tr><td>$\tilde{y}_k, S_k$</td><td>传感器观测新息向量与新息协方差矩阵</td><td>$\tilde{y}_k = y_k - H\hat{x}_k^-$，$S_k = H P_k^- H^T + R \succ 0$</td></tr>
+          <tr><td>$K_k$</td><td>离散时间 Kálmán 最优滤波增益矩阵</td><td>$K_k \in \mathbb{R}^{n\times p}$</td></tr>
+          <tr><td>$w(t), v(t), G$</td><td>连续时间 Gauss 白噪声过程、观测白噪声与噪声耦合通道矩阵</td><td>连续随机微分系统参数</td></tr>
+          <tr><td>$Q_c, R_c, P(t), K(t)$</td><td>连续时间白噪声谱强度矩阵、误差协方差矩阵与 Kálmán–Bucy 增益</td><td>$R_c \succ 0$，$K(t)=P(t)C^T R_c^{-1}$</td></tr>
+        </tbody>
+      </table></div>
+
+      <h3 class="subsection-heading">耗散动力系统与端口哈密顿能量符号</h3>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>符号</th><th>物理与数学含义</th><th>量纲或代数约束</th></tr></thead>
+        <tbody>
+          <tr><td>$f(x,u), h(x,u)$</td><td>一般非线性开放受控系统的内部状态演化向量场与端口输出映射</td><td>光滑非线性映射</td></tr>
+          <tr><td>$V(x), V_a(x)$</td><td>系统内部非负储能函数与最大可提取可用储能函数</td><td>$V(x) \ge V_a(x) \ge 0$，单位 $\mathrm{J}$</td></tr>
+          <tr><td>$w(u,y)$</td><td>外部边界端口广义功率供给率标量函数</td><td>无源端口取 $w(u,y)=u^T y$，单位 $\mathrm{W}$</td></tr>
+          <tr><td>$d(x,u)$</td><td>系统内部非负不可逆耗散功率函数</td><td>$d(x,u) \ge 0$，单位 $\mathrm{W}$</td></tr>
+          <tr><td>$P$</td><td>第 3.2 节 KYP 引理中的线性系统二次型储能矩阵</td><td>$V(x)=\frac{1}{2}x^T P x$，$P = P^T \succ 0$</td></tr>
+          <tr><td>$\gamma$</td><td>外部扰动抑制的有限 $L_2$ 能量增益上界常数</td><td>$\gamma > 0$</td></tr>
+          <tr><td>$H(x), \frac{\partial H}{\partial x}$</td><td>端口哈密顿系统总能量函数与共轭广义力梯度列向量</td><td>$H(x)\in\mathbb{R}$，$\frac{\partial H}{\partial x}\in\mathbb{R}^n$</td></tr>
+          <tr><td>$J(x)$</td><td>刻画内部可逆功率路由与能量转换的反对称结构矩阵</td><td>$J^T(x) = -J(x)$</td></tr>
+          <tr><td>$R(x)$</td><td>刻画内部不可逆能量耗散的对称半正定阻尼矩阵</td><td>$R^T(x) = R(x) \succeq 0$</td></tr>
+          <tr><td>$g(x)$</td><td>外部交互端口输入矩阵，其转置给出共轭端口输出映射 $g^T(x)$</td><td>$g(x) \in \mathbb{R}^{n\times m}$</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="paper-section" id="s1">
+      <h2 class="section-heading">
+        <span class="section-num">§ 1</span>
+        <span class="section-title">从经典频域黑箱到 Kálmán 时域状态空间理论</span>
+      </h2>
+
+      <h3 class="subsection-heading">1.1 时域微分方程、复频域变换与传递函数黑箱</h3>
+
+      <p>在经典力学中，描述动力系统的自然语言是<strong>时域</strong>微分方程：以真实时间 $t$ 为自变量，直接刻画物理量及其时间导数在每一瞬间的因果演化。雷达天线转台与舵面定位伺服等典型工程执行机构，在力学上均可简化为受外部推力 $u(t)$ 驱动、质量为 $m$、粘性阻尼系数为 $c$、弹簧刚度为 $k$ 的单自由度弹簧–质量–阻尼振子，Newton 第二定律给出质块位移输出 $y(t)$ 满足的二阶常微分方程：</p>
+
+      <div class="eq-block">$$
+m\frac{d^2 y(t)}{dt^2} + c\frac{dy(t)}{dt} + k\,y(t) = u(t).
+$$</div>
+
+      <p>在时域中直接求解上式，每更换一种外部驱动波形 $u(t)$ 都需要重新积分求解一次常微分方程。20 世纪 30 年代至 50 年代，源于电子放大器与通信滤波电路设计的经典控制理论，如 Nyquist (1932)、Bode (1945) 与 Wiener (1948) 的代表性工作，主要面向仅有一根控制输入信号线 $u(t)$ 与一根测量输出信号线 $y(t)$ 的单输入单输出（SISO）常系数系统。为避开繁琐的时域微积分运算，研究者转换了观察信号的坐标系，不再按时间先后顺序记录波形，而是将时间信号分解为一族复指数基函数 $e^{st}$ 的叠加。</p>
+
+      <p>此处引入的复数变量 $s = \sigma + j\omega$ 称为<strong>复频率</strong>。由于电工与控制学科中小写字母 $i$ 已用于表示电流，虚数单位 $\sqrt{-1}$ 统一记作 $j$，满足 $j^2 = -1$。利用 Euler 公式将复指数基函数 $e^{st}$ 展开：</p>
+
+      <div class="eq-block">$$
+e^{st} = e^{(\sigma + j\omega)t} = e^{\sigma t}\big(\cos\omega t + j\sin\omega t\big).
+$$</div>
+
+      <p>上式揭示了复频率实部与虚部的物理分工：实部 $\sigma$ 控制振幅包络 $e^{\sigma t}$ 的变化，当 $\sigma < 0$ 时振幅单调衰减趋于渐近稳定，当 $\sigma > 0$ 时振幅指数发散导致失稳；虚部 $\omega$ 则控制正余弦往复振荡的角频率，单位为 $\mathrm{rad/s}$。仅以振荡角频率 $\omega$ 为横坐标分解信号的一维空间称为<strong>频域</strong>，而同时囊括衰减生长率 $\sigma$ 与振荡角频率 $\omega$ 的二维复平面则称为<strong>复频域</strong>或 $s$ 平面。</p>
+
+      <p>将 $t \ge 0$ 的时域信号映射到复频域的数学工具是<strong>单边 Laplace 变换</strong>：</p>
+
+      <div class="eq-block">$$
+Y(s) := \mathcal{L}\big[y(t)\big] = \int_0^{\infty} y(t)\,e^{-st}\,dt,
+$$</div>
+
+      <div class="eq-block">$$
+U(s) := \mathcal{L}\big[u(t)\big] = \int_0^{\infty} u(t)\,e^{-st}\,dt,
+$$</div>
+
+      <p>其中积分从开机时刻 $t = 0$ 算至 $\infty$，核函数 $e^{-st} = e^{-\sigma t}e^{-j\omega t}$ 一方面用 $e^{-j\omega t}$ 扫描信号中的各频率成分，另一方面借足够大的正实部衰减因子 $e^{-\sigma t}$ 压制阶跃信号或增长信号以保证无穷积分收敛。施行该变换的核心目的在于消去导数算子 $\frac{d}{dt}$：利用分部积分法则，时域中的求导运算在复频域中直接退化为代数因子 $s$ 的乘法，并附带 $t = 0$ 时刻的初始状态项：</p>
+
+      <div class="eq-block">$$
+\mathcal{L}\!\left[\frac{dy(t)}{dt}\right] = s\,Y(s) - y(0),
+$$</div>
+
+      <div class="eq-block">$$
+\mathcal{L}\!\left[\frac{d^2 y(t)}{dt^2}\right] = s^2 Y(s) - s\,y(0) - \dot{y}(0).
+$$</div>
+
+      <details class="deriv-toggle">
+        <summary>展开查看：一阶与二阶导数 Laplace 变换的分部积分具体推导</summary>
+        <div class="deriv-body">
+      <p>将 $\frac{dy(t)}{dt}$ 代入单边 Laplace 变换定义并取分部积分，令分部积分变量分别为 $u = e^{-st}$ 与 $dv = dy(t)$：</p>
+
+      <div class="eq-block">$$
+\mathcal{L}\!\left[\frac{dy(t)}{dt}\right] = \int_0^{\infty} e^{-st}\frac{dy(t)}{dt}\,dt = \Big[y(t)\,e^{-st}\Big]_{t=0}^{t=\infty} - \int_0^{\infty} y(t)\big(-s\,e^{-st}\big)\,dt.
+$$</div>
+
+      <p>在变换收敛域内当 $t \to \infty$ 时上界项 $\lim_{t\to\infty} y(t)e^{-st} = 0$，下界处 $e^0 = 1$，将与 $t$ 无关的因子 $s$ 提出积分号外并代回 $Y(s)$ 的定义，直接得到一阶导数的变换公式：</p>
+
+      <div class="eq-block">$$
+\mathcal{L}\!\left[\frac{dy(t)}{dt}\right] = s\,Y(s) - y(0).
+$$</div>
+
+      <p>进一步令 $z(t) := \dot{y}(t) = \frac{dy(t)}{dt}$，对二阶导数连续套用两次上述一阶公式：</p>
+
+      <div class="eq-block">$$
+\mathcal{L}\!\left[\frac{d^2 y(t)}{dt^2}\right] = \mathcal{L}\!\left[\frac{dz(t)}{dt}\right] = s\,\mathcal{L}\big[z(t)\big] - z(0) = s\big[s\,Y(s) - y(0)\big] - \dot{y}(0),
+$$</div>
+
+      <p>展开括号即得二阶导数的变换公式：</p>
+
+      <div class="eq-block">$$
+\mathcal{L}\!\left[\frac{d^2 y(t)}{dt^2}\right] = s^2 Y(s) - s\,y(0) - \dot{y}(0).
+$$</div>
+        </div>
+      </details>
+
+      <p>将上述导数变换式代回弹簧–质量–阻尼微分方程并把含 $Y(s)$ 的项移至左端，可得：</p>
+
+      <div class="eq-block">$$
+(m s^2 + c s + k)\,Y(s) = U(s) + (m s + c)\,y(0) + m\,\dot{y}(0).
+$$</div>
+
+      <p>观察右端可以发现，只要开机时刻滑块的初始位移 $y(0) \ne 0$ 或初始速度 $\dot{y}(0) \ne 0$，两边同除以 $(m s^2 + c s + k)U(s)$ 后，比值 $\frac{Y(s)}{U(s)}$ 中便残留依赖于具体输入 $U(s)$ 与历史初态 $y(0), \dot{y}(0)$ 的附加项，无法成为仅表征装置固有物理特性的独立函数。为此，经典控制理论硬性规定<strong>零初始条件假定</strong>，即假定开机时刻 $t = 0$ 系统彻底静止且满足 $y(0) = 0$ 与 $\dot{y}(0) = 0$。将右端初态项抹零后，原微分方程化为纯代数乘积 $(m s^2 + c s + k)Y(s) = U(s)$，由此定义系统的<strong>传递函数</strong> $G(s)$：</p>
+
+      <div class="eq-block">$$
+G(s) := \frac{Y(s)}{U(s)} = \frac{1}{m s^2 + c s + k}.
+$$</div>
+
+      <p>一旦写成 $Y(s) = G(s)U(s)$，整个物理设备在控制框图上便被浓缩为端口信号之间的一个复频域乘子：工程师不再追踪设备内部的位移与动量演化，甚至无需打开外壳列写物理方程，只需令 $s = j\omega$ 从输入端注入不同角频率 $\omega$ 的正弦测试波，在输出端测量稳态振幅放大比 $\lvert G(j\omega)\rvert$ 与相位延迟 $\angle G(j\omega)$ 以绘制 Bode 幅相曲线或 Nyquist 轨迹，受控对象就被彻底抽象为一只只看外部端口信号进出比例的“黑箱”。</p>
+
+      <h3 class="subsection-heading">1.2 经典黑箱的三重危机与 Kálmán 时域状态空间建模</h3>
+
+      <p>20 世纪 50 年代末，随着控制对象从单回路电子放大器迈向多自由度航空航天器、多组分化工反应釜以及数字计算机实时控制，上述零初态传递函数黑箱范式暴露出三重根本危机。</p>
+
+      <p><strong>第一重危机是抹去初态记忆并在零极点对消中掩盖内部失稳模态。</strong>当设备外壳内部包含多个相互耦合的物理子环节时，仅测量外部输入与输出之比会在代数约分中漏掉致命的内部发散。设某二阶系统内部含有两个耦合变量 $x_1(t), x_2(t)$，外部仅有一根控制输入 $u(t)$，边界传感器直接测量第二个变量 $y(t) = x_2(t)$：</p>
+
+      <div class="eq-block">$$
+\frac{dx_1(t)}{dt} = -x_1(t) + u(t),
+$$</div>
+
+      <div class="eq-block">$$
+\frac{dx_2(t)}{dt} = -2x_1(t) + x_2(t) + u(t),
+$$</div>
+
+      <div class="eq-block">$$
+y(t) = x_2(t).
+$$</div>
+
+      <p>不急于套用零初态假定，先保留任意初态 $x_1(0), x_2(0)$ 对前两式取 Laplace 变换以看清真实全貌。由第一式 $s X_1(s) - x_1(0) = -X_1(s) + U(s)$ 解出：</p>
+
+      <div class="eq-block">$$
+X_1(s) = \frac{1}{s + 1}\,U(s) + \frac{x_1(0)}{s + 1}.
+$$</div>
+
+      <p>将其代入第二式的变换式 $s X_2(s) - x_2(0) = -2X_1(s) + X_2(s) + U(s)$，移项整理并通分合并：</p>
+
+      <div class="eq-block">$$
+(s - 1)\,X_2(s) = \left(\frac{-2}{s + 1} + 1\right)U(s) - \frac{2\,x_1(0)}{s + 1} + x_2(0) = \frac{s - 1}{s + 1}\,U(s) - \frac{2\,x_1(0)}{s + 1} + x_2(0).
+$$</div>
+
+      <p>两边同除以 $(s - 1)$，得到边界传感器输出 $Y(s) = X_2(s)$ 的完整复频域表达式：</p>
+
+      <div class="eq-block">$$
+Y(s) = \frac{s - 1}{(s - 1)(s + 1)}\,U(s) - \frac{2\,x_1(0)}{(s - 1)(s + 1)} + \frac{x_2(0)}{s - 1}.
+$$</div>
+
+      <p>对比右端三项可见：仅在第一项输入通道中，分子与分母中对应实部 $\sigma = +1 > 0$ 指数发散模态的不稳定因子 $(s - 1)$ 发生了精确的<strong>零极点对消</strong>；而在后两项初态响应的分母上，不稳定极点 $(s - 1)$ <strong>并未对消，始终完整存在</strong>。若按经典黑箱方法强令零初态 $x_1(0) = x_2(0) = 0$，后两项被直接抹去，传递函数退化为看似绝对稳定的一阶环节：</p>
+
+      <div class="eq-block">$$
+G(s) = \frac{Y(s)}{U(s)} = \frac{1}{s + 1}.
+$$</div>
+
+      <p>据此计算单位阶跃输入 $u(t) = 1$ 对应 $U(s) = \frac{1}{s}$ 下的响应，黑箱预测输出将平滑收敛至 $y(t) = 1 - e^{-t} \to 1$。但真实物理系统不可能维持绝对零初态，只要开机瞬间热涨落或电磁干扰在第二个变量上留下极微小的初值残余 $x_2(0) = \varepsilon \ne 0$ 而 $x_1(0) = 0$，代回完整输出式可得：</p>
+
+      <div class="eq-block">$$
+Y(s) = \frac{1}{s(s + 1)} + \frac{\varepsilon}{s - 1} = \left(\frac{1}{s} - \frac{1}{s + 1}\right) + \frac{\varepsilon}{s - 1},
+$$</div>
+
+      <p>利用逆变换关系 $\mathcal{L}[e^{at}] = \frac{1}{s - a}$ 逐项还原回时域，即读出真实的物理输出轨迹：</p>
+
+      <div class="eq-block">$$
+y(t) = x_2(t) = \big(1 - e^{-t}\big) + \varepsilon\,e^{+t}.
+$$</div>
+
+      <figure class="fig-block">
+        <div class="fig-wrapper" data-zoom="../assets/blackbox_vs_statespace.png" style="max-width:740px;cursor:zoom-in;">
+          <img src="../assets/blackbox_vs_statespace.png" alt="经典频域黑箱与时域状态空间结构对比" style="width:100%;display:block;border-radius:6px;">
+        </div>
+        <figcaption>图 1：经典频域传递函数黑箱视角与时域状态空间结构对比：(a) 零初态下不稳定因子 $(s-1)$ 发生零极点对消，黑箱传递函数 $G(s)=1/(s+1)$ 掩盖了特征值 $\lambda_2 = +1$ 的内部失稳模态；(b) 单位阶跃输入 $u(t)=1$ 下，零初态黑箱预测曲线平稳收敛至 $1$，而含微小初态扰动 $x_2(0)=0.05$ 的真实物理轨迹在短暂贴合后因 $+0.05e^t$ 模态迅速指数发散。</figcaption>
+      </figure>
+
+      <p>如上图所示，当 $\varepsilon = 0.05$ 时，真实输出在初始约 $1\ \mathrm{s}$ 内紧贴黑箱预测线爬升，随后被隐藏的不稳定模态 $\varepsilon e^{+t}$ 迅速拉向指数发散；且因输入通道恰好在 $(s - 1)$ 处对消，外部无论怎样调节 $u(t)$ 都无法抑制该内部失稳。</p>
+
+      <p><strong>第二重危机是难以处理多变量强耦合与时变参数系统。</strong>Laplace 变换之所以能把微分方程化为代数多项式，严格依赖系统系数不随时间改变的线性时不变假设；面对火箭推进剂消耗引起的变质量动力学、飞行器大机动轨迹附近的时变线性化模型，或含多个执行器与多个传感器的多输入多输出（MIMO）耦合网络时，频域传递函数法繁琐低效甚至直接失效。</p>
+
+      <p><strong>第三重危机是无法回答控制与观测的物理结构极限。</strong>仅凭外部输入–输出比值，无法回答 Kálmán (1960a) 仿照 Shannon 信息论提出的基础结构追问：<em>面对一台物理结构已经给定的受控对象，有限的外部执行器究竟能否驱动其全部内部自由度？受限的边界传感器究竟能否唯一重构其内部不可直接测量的状态？</em></p>
+
+      <p>为从根源上解决上述问题，Kálmán (1960a) 在第一届国际自动控制联合会大会论文 <em>On the General Theory of Control Systems</em> 中彻底摒弃频域黑箱，回归经典力学的时域因果律传统，严格定义了系统的<strong>状态</strong>：状态是在初始时刻 $t = 0$ 必须给定的<strong>最少一组内部物理量数值</strong>，只要给定这组数值及此后的外部输入，系统在未来任意时刻 $t \ge 0$ 的行为即唯一确定；换言之，<strong>状态向量 </strong><strong>$x(t) \in \mathbb{R}^n$</strong><strong> 是系统内部承载过去全部演化历史的最小充分记忆记录</strong>。</p>
+
+      <p>从力学视角看，状态空间正是经典力学<strong>相空间一阶降阶法</strong>向开放受控系统的自然推广。回到第 1.1 节的弹簧–质量–阻尼振子并将质块位移改记为 $q(t)$：Newton 第二定律 $m\ddot{q} + c\dot{q} + kq = u(t)$ 是二阶微分方程，仅知道当前位置 $q$ 无法预测未来轨迹，必须同时指定当前位置与当前速度。取位移 $x_1(t) := q(t)$ 与速度 $x_2(t) := \dot{q}(t)$ 组成二维状态列向量 $x(t) = [x_1(t),\ x_2(t)]^T$，利用运动学关系 $\dot{x}_1 = x_2$ 与动力学关系 $\dot{x}_2 = -\frac{k}{m}x_1 - \frac{c}{m}x_2 + \frac{1}{m}u(t)$，并在边界上仅安装测量位移 $y = q = x_1$ 的传感器，原本的二阶标量微分方程即等价拆解为一阶矩阵微分方程与线性观测方程：</p>
+
+      <div class="eq-block">$$
+\frac{d}{dt}\begin{pmatrix} x_1(t) \\ x_2(t) \end{pmatrix} = \begin{pmatrix} 0 & 1 \\ -k/m & -c/m \end{pmatrix}\begin{pmatrix} x_1(t) \\ x_2(t) \end{pmatrix} + \begin{pmatrix} 0 \\ 1/m \end{pmatrix}u(t),
+$$</div>
+
+      <div class="eq-block">$$
+y(t) = \begin{pmatrix} 1 & 0 \end{pmatrix}\begin{pmatrix} x_1(t) \\ x_2(t) \end{pmatrix}.
+$$</div>
+
+      <p>其中第二式行向量 $\begin{pmatrix} 1 & 0 \end{pmatrix}$ 的作用是从两个内部状态中仅筛出位移分量 $x_1$ 作为边界传感器输出，而将未直接测量的速度分量 $x_2$ 乘零隐去。将这一做法推广至任意含 $n$ 个内部状态分量、$m$ 个执行器输入与 $p$ 个边界传感器输出的物理对象，无论原系统阶数多高、输入输出通道有多少，其线性定常演化与边界测量均统一归约为两行时域状态空间标准型：</p>
+
+      <div class="eq-block">$$
+\frac{dx(t)}{dt} = A x(t) + B u(t), \tag{1a}
+$$</div>
+
+      <div class="eq-block">$$
+y(t) = C x(t) + D u(t), \tag{1b}
+$$</div>
+
+      <p>其中 $A \in \mathbb{R}^{n\times n}$ 为刻画系统内部各自由度固有耦合演化的状态矩阵，$B \in \mathbb{R}^{n\times m}$ 为外部执行器向内部状态的输入耦合矩阵，$C \in \mathbb{R}^{p\times n}$ 为边界传感器对内部状态的观测投影矩阵，$D \in \mathbb{R}^{p\times m}$ 为输入至输出的直接馈通矩阵。在实际工程装置中通常传感器数量远少于状态维数，即 $p < n$，传感器只能测得少数几个外部组合量而无法直接测出全部内部状态；前述发生零极点对消的二阶系统即对应系数矩阵 $A = \begin{pmatrix}-1 & 0 \\ -2 & 1\end{pmatrix}$、$B = \begin{pmatrix}1 \\ 1\end{pmatrix}$、$C = \begin{pmatrix}0 & 1\end{pmatrix}$ 与 $D = 0$。</p>
+
+      <p>若在式 (1) 中强令初态 $x(0) = 0$ 并取 Laplace 变换，由式 (1a) 得 $s X(s) = A X(s) + B U(s)$；复数标量 $s$ 乘以 $n$ 阶单位矩阵 $I_n$ 后移项得 $(sI_n - A)X(s) = BU(s)$，左乘逆矩阵解出 $X(s) = (sI_n - A)^{-1}BU(s)$ 并代入式 (1b) 的 $Y(s) = CX(s) + DU(s)$，即恢复 $p \times m$ 维传递函数矩阵：</p>
+
+      <div class="eq-block">$$
+G(s) = C(sI_n - A)^{-1}B + D.
+$$</div>
+
+      <p>这一退化关系表明，经典黑箱传递函数 $G(s)$ 仅仅是状态空间模型抹去初态记忆、消去内部状态后，在既能被 $B$ 激励又能被 $C$ 测到的局部子空间上的投影切片，而式 (1) 则完整保留了全部 $n$ 个内部自由度。</p>
+
+      <p>直接在时域中保留任意初态 $x(0)$ 求解状态方程 (1a)，只需将一维标量微分方程 $\dot{x} = ax$ 的指数幂级数解 $x(t) = e^{at}x(0)$ 推广至矩阵形式。将标量幂级数 $e^{at} = 1 + at + \frac{1}{2!}a^2 t^2 + \cdots$ 中的标量 $a$ 替换为 $n\times n$ 方阵 $A$、数字 $1$ 替换为单位阵 $I_n$，定义 $n\times n$ <strong>矩阵指数状态转移算子</strong>：</p>
+
+      <div class="eq-block">$$
+e^{At} := I_n + A t + \frac{1}{2!}A^2 t^2 + \cdots = \sum_{j=0}^{\infty}\frac{(At)^j}{j!}.
+$$</div>
+
+      <p>算子 $e^{At}$ 将初态向量 $x(0)$ 沿无外力内部动力学向前推进 $t$ 秒，且保持与标量指数完全一致的求导法则 $\frac{d}{dt}e^{-At} = -e^{-At}A$ 与互逆性质 $e^{At}e^{-At} = I_n$。利用矩阵积分因子 $e^{-At}$ 对式 (1a) 积分，即给出线性系统状态响应全解公式：</p>
+
+      <div class="eq-block">$$
+x(t) = e^{At}x(0) + \int_0^t e^{A(t-\tau)}B u(\tau)\,d\tau. \tag{2}
+$$</div>
+
+      <details class="deriv-toggle">
+        <summary>展开查看：由状态方程 (1a) 乘矩阵积分因子 $e^{-At}$ 导出全解式 (2) 的具体步骤</summary>
+        <div class="deriv-body">
+      <p>将式 (1a) 右端的 $Ax(t)$ 移至等号左端，并在等式两边同时左乘可逆矩阵 $e^{-At}$：</p>
+
+      <div class="eq-block">$$
+e^{-At}\frac{dx(t)}{dt} - e^{-At}A x(t) = e^{-At}B u(t).
+$$</div>
+
+      <p>逆用矩阵乘积求导法则，上式左端恰好合并为 $e^{-At}x(t)$ 对时间的全导数：</p>
+
+      <div class="eq-block">$$
+\frac{d}{dt}\!\left[e^{-At}x(t)\right] = e^{-At}B u(t).
+$$</div>
+
+      <p>将积分时间变量改记为哑变量 $\tau$，在区间 $[0, t]$ 上对两边求定积分，左端利用 $e^0 = I_n$ 化为 $e^{-At}x(t) - x(0)$：</p>
+
+      <div class="eq-block">$$
+e^{-At}x(t) - x(0) = \int_0^t e^{-A\tau}B u(\tau)\,d\tau.
+$$</div>
+
+      <p>将 $-x(0)$ 移至右端并在两边同时左乘 $e^{At}$，把与 $\tau$ 无关的 $e^{At}$ 移入积分号内合并为 $e^{At}e^{-A\tau} = e^{A(t-\tau)}$，即得式 (2)。</p>
+        </div>
+      </details>
+
+      <p>式 (2) 右端两项具有明确的力学图像：第一项 $e^{At}x(0)$ 为无外力时初态记忆自身的自由演化，称为零输入响应，前例中被传递函数漏掉的发散项 $\varepsilon e^{+t}$ 正完整保留于此；第二项卷积积分称为零状态响应，对应结构动力学中 Duhamel 脉冲叠加原理的矩阵形式，即将过去时段 $[0,t]$ 切分为微元 $[\tau, \tau+d\tau]$，外部输入在时刻 $\tau$ 注入的微小状态冲量 $B u(\tau)\,d\tau$ 经后续 $t - \tau$ 时长的状态转移演化为 $e^{A(t-\tau)}B u(\tau)\,d\tau$，从 $0$ 到 $t$ 积分累加即得当前总受控状态。</p>
+
+      <p>此外，实际被控对象是连续运行的物理系统，而数字计算机按固定周期 $\Delta t$ 实施离散采样控制。传感器每隔 $\Delta t$ 测量一次状态，得到第 $k$ 拍采样状态 $x_k := x(k\Delta t)$；计算机据此计算控制量 $u_k$，执行器将其在单步区间 $[k\Delta t, (k+1)\Delta t)$ 内保持常值输出直至下一拍更新，这一方式称为零阶保持。周期内被控对象仍按连续方程演化，而计算机仅观测采样时刻的状态。直接在单步区间上套用一次式 (2)，记一步状态转移矩阵为 $F := e^{A\Delta t}$、离散输入矩阵为 $B_d := \left(\int_0^{\Delta t} e^{As}\,ds\right)B$，连续方程无需任何近似即精确化为 Kálmán (1960a) 给出的离散时间状态空间方程：</p>
+
+      <div class="eq-block">$$
+x_{k+1} = F x_k + B_d u_k.
+$$</div>
+
+      <p>这一精确离散化关系直接构成了离散时间随机滤波动力学模型的确定性骨架，同时式 (2) 也为回答系统的能控性与能观性两大结构极限提供了代数出发点。</p>
+
+      <h3 class="subsection-heading">1.3 能控性 Gram 矩阵、秩判据与最小能量驱动控制</h3>
+
+      <p>基于精确解式 (2)，Kálmán 提出了现代控制理论的第一个基本结构问题，即<strong>状态能控性</strong>：给定任意初始内部状态 $x(0) = x_0 \in \mathbb{R}^n$ 与任意目标状态 $x_f \in \mathbb{R}^n$，是否存在有限时刻 $t_1 > 0$ 以及区间 $[0, t_1]$ 上的控制输入信号 $u(\tau)$，能够将系统状态在 $t_1$ 时刻精确驱动至 $x(t_1) = x_f$？</p>
+
+      <p>在式 (2) 中令 $t = t_1$ 并要求 $x(t_1) = x_f$，将已知的初态自由漂移项 $e^{At_1}x_0$ 移至等号左端，记外部输入净需产生的状态位移向量为 $\Delta x := x_f - e^{At_1}x_0$，能控性问题即等价于判断线性积分方程对任意 $\Delta x \in \mathbb{R}^n$ 是否有解：</p>
+
+      <div class="eq-block">$$
+\Delta x = \int_0^{t_1} e^{A(t_1-\tau)}B u(\tau)\,d\tau. \tag{3}
+$$</div>
+
+      <p>从积分方程 (3) 中反解未知控制函数 $u(\tau)$ 可借用线性代数求解欠定方程组的最小范数思想：当矩阵方程 $M u = \Delta x$ 的未知数个数多于方程个数时，取 $u = M^T(M M^T)^{-1}\Delta x$ 即可将矩形算子配成 $n \times n$ 方阵 $M M^T$ 求解。仿照这一构造，记式 (3) 积分核矩阵为 $M(\tau) := e^{A(t_1-\tau)}B \in \mathbb{R}^{n\times m}$，将其乘以自身转置并在有限时间区间 $[0, t_1]$ 上积分，定义衡量各通道状态转移函数线性独立性的 $n \times n$ 对称半正定<strong>能控性 Gram 矩阵</strong>：</p>
+
+      <div class="eq-block">$$
+W_c(t_1) := \int_0^{t_1} e^{A(t_1-\tau)}B B^T e^{A^T(t_1-\tau)}\,d\tau. \tag{4}
+$$</div>
+
+      <p>若<strong>矩阵 </strong><strong>$W_c(t_1)$</strong><strong> 严格正定从而满秩可逆</strong>，可直接构造如下开环连续控制输入信号：</p>
+
+      <div class="eq-block">$$
+u^*(\tau) = B^T e^{A^T(t_1-\tau)} W_c^{-1}(t_1)\,\Delta x. \tag{5}
+$$</div>
+
+      <p>将式 (5) 代回式 (3) 右端检验，因常向量 $W_c^{-1}(t_1)\Delta x$ 与积分变量 $\tau$ 无关可直接提到积分号右侧，积分核恰好还原为 $W_c(t_1)$ 并与 $W_c^{-1}(t_1)$ 互逆抵消，严格给出 $\Delta x$。进一步地，对任意能将系统驱动至目标态 $x_f$ 的可行输入 $u(\tau)$，将其与式 (5) 作积分内积可得：</p>
+
+      <div class="eq-block">$$
+\int_0^{t_1} u^{*T}(\tau)u(\tau)\,d\tau = \Delta x^T W_c^{-1}(t_1)\Delta x = \int_0^{t_1}\lVert u^*(\tau)\rVert^2\,d\tau.
+$$</div>
+
+      <p>依据积分形式的 <strong>Cauchy–Schwarz 不等式</strong>，任意两个向量函数积分内积的平方不超过各自平方积分的乘积：</p>
+
+      <div class="eq-block">$$
+\left(\int_0^{t_1} f^T(\tau) g(\tau)\,d\tau\right)^2 \le \left(\int_0^{t_1}\lVert f(\tau)\rVert^2\,d\tau\right)\left(\int_0^{t_1}\lVert g(\tau)\rVert^2\,d\tau\right).
+$$</div>
+
+      <p>令 $f = u^*$、$g = u$ 代入上式并消去公因子 $\int_0^{t_1}\lVert u^*(\tau)\rVert^2\,d\tau$，立得：</p>
+
+      <div class="eq-block">$$
+\int_0^{t_1}\lVert u(\tau)\rVert^2\,d\tau \ge \int_0^{t_1}\lVert u^*(\tau)\rVert^2\,d\tau = \Delta x^T W_c^{-1}(t_1)\Delta x.
+$$</div>
+
+      <p>由此证明，式 (5) 在所有可行控制输入中消耗的控制总能量最小。</p>
+
+      <p>由于在工程设计中直接计算矩阵指数积分 $W_c(t_1)$ 较为繁琐，Kálmán 利用线性代数中的 Cayley–Hamilton 定理将其转化为纯代数矩阵秩检验。定义由 $B$ 经 $A$ 连续左乘生成的 $n \times nm$ 维<strong>能控性矩阵</strong> $\mathcal{C}$：</p>
+
+      <div class="eq-block">$$
+\mathcal{C} := \begin{bmatrix} B & AB & A^2 B & \cdots & A^{n-1}B \end{bmatrix}. \tag{6}
+$$</div>
+
+      <p>为说明能控性矩阵为何只需乘到 $A^{n-1}B$ 即可截断，下面利用特征多项式对矩阵指数降次。求解 $n$ 阶方阵 $A$ 的特征值时，令矩阵 $\lambda I_n - A$ 的行列式（记为 $\det$）为零，展开后得到关于标量 $\lambda$ 的 $n$ 次<strong>特征多项式</strong>：</p>
+
+      <div class="eq-block">$$
+\det(\lambda I_n - A) = \lambda^n + a_{n-1}\lambda^{n-1} + \cdots + a_1\lambda + a_0 = 0.
+$$</div>
+
+      <p>依据线性代数中的 <strong>Cayley–Hamilton 定理</strong>，将上式中的标量 $\lambda$ 直接替换为方阵 $A$（常数项 $a_0$ 配上单位矩阵 $I_n$）后，矩阵方程恒成立：</p>
+
+      <div class="eq-block">$$
+A^n + a_{n-1}A^{n-1} + \cdots + a_1 A + a_0 I_n = 0.
+$$</div>
+
+      <p>将最高次项 $A^n$ 移至等式左端，可得：</p>
+
+      <div class="eq-block">$$
+A^n = -a_0 I_n - a_1 A - \cdots - a_{n-1}A^{n-1}.
+$$</div>
+
+      <p>这表明 $A^n$ 可完全由前 $n$ 个低次幂 $I_n, A, A^2, \dots, A^{n-1}$ 线性表示。进一步在等式两边同左乘 $A$，并将右端新出现的 $A^n$ 再次用上式代换：</p>
+
+      <div class="eq-block">$$
+A^{n+1} = -a_0 A - a_1 A^2 - \cdots - a_{n-1}A^n,
+$$</div>
+
+      <p>所得结果仍只含 $I_n, A, \dots, A^{n-1}$。依此递推，任意高次幂 $A^k$（$k \ge n$）均不会引入新的独立矩阵，都可表示为前 $n$ 个低次幂的线性组合。</p>
+
+      <p>回看矩阵指数的无穷幂级数展开：</p>
+
+      <div class="eq-block">$$
+e^{A(t_1-\tau)} = \sum_{k=0}^{\infty}\frac{(t_1-\tau)^k}{k!}A^k.
+$$</div>
+
+      <p>将级数中所有 $k \ge n$ 的高阶项 $A^k$ 全部替换为 $I_n, A, \dots, A^{n-1}$ 的线性组合，再按相同的矩阵幂次 $A^j$ 合并各项前的标量时间系数，即存在 $n$ 个光滑时间标量函数 $\varphi_0(t), \dots, \varphi_{n-1}(t)$，使得无穷级数矩阵指数精确折叠为有限 $n$ 项之和：</p>
+
+      <div class="eq-block">$$
+e^{A(t_1-\tau)} = \sum_{j=0}^{n-1} \varphi_j(t_1-\tau) A^j.
+$$</div>
+
+      <p>将上式代入式 (3) 右端并把不随 $\tau$ 变化的常数矩阵 $A^j B$ 提到积分号外：</p>
+
+      <div class="eq-block">$$
+\Delta x = \sum_{j=0}^{n-1} A^j B \left(\int_0^{t_1} \varphi_j(t_1-\tau) u(\tau)\,d\tau\right).
+$$</div>
+
+      <p>审视上式即可看清能控性的几何本质：无论外部执行器设计出何种输入波形 $u(\tau)$，圆括号内的时间积分算出来都只是一组常数权重向量，因而外部控制所能抵达的一切状态位移 $\Delta x$ 永远被限制在 $B, AB, \dots, A^{n-1}B$ 的列向量线性张成空间之内，即被限制在能控性矩阵 $\mathcal{C}$ 的列空间内。据此可分必要性与充分性两面完成严密证明。</p>
+
+      <p>就必要性而言，倘若 $\mathrm{rank}(\mathcal{C}) < n$，则 $\mathcal{C}$ 的列空间维数小于 $n$，无法张满整个状态空间 $\mathbb{R}^n$；凡是落在该列空间之外的目标位移 $\Delta x$，用任何控制输入都无法到达，系统必然不完全能控。就充分性而言，反之若 $\mathrm{rank}(\mathcal{C}) = n$，用反证法可证式 (4) 的 Gram 矩阵 $W_c(t_1)$ 必然满秩可逆：假设存在向量 $q \in \mathbb{R}^n$ 使 $q^T W_c(t_1) q = 0$，将式 (4) 代入化为被积非负平方模的定积分：</p>
+
+      <div class="eq-block">$$
+q^T W_c(t_1) q = \int_0^{t_1} \left\lVert B^T e^{A^T(t_1-\tau)} q \right\rVert^2 d\tau = 0.
+$$</div>
+
+      <p>非负连续函数积分为零迫使被积项在 $s = t_1 - \tau \in [0, t_1]$ 上处处恒为零，转置即得 $q^T e^{As} B \equiv 0$。对恒等式 $q^T e^{As} B = 0$ 关于 $s$ 依次求 $0, 1, \dots, n-1$ 阶导数并取 $s = 0$，逐阶给出 $q^T B = 0,\ q^T AB = 0,\ \dots,\ q^T A^{n-1}B = 0$，拼成矩阵行乘积即为 $q^T \mathcal{C} = 0$；因 $\mathrm{rank}(\mathcal{C}) = n$，$\mathcal{C}$ 的行向量线性无关，故只能有 $q = 0$，这证明 $W_c(t_1)$ 严格正定可逆，由式 (5) 即可驱动系统到达任意目标态。</p>
+
+      <p>综上，线性定常系统 $(A, B)$ 完全状态能控的充要代数条件为 Kálmán 能控性秩判据：</p>
+
+      <div class="eq-block">$$
+\mathrm{rank}(\mathcal{C}) = \mathrm{rank}\begin{bmatrix} B & AB & A^2 B & \cdots & A^{n-1}B \end{bmatrix} = n. \tag{7}
+$$</div>
+
+      <p>从控制史来看，利用 Cayley–Hamilton 定理将矩阵函数折叠为有限项多项式原本是矩阵论中的经典技巧；几乎同时期，苏联的 Pontryagin 学派在极大值原理的“一般位置条件”中、美国的 LaSalle 在时间最优控制中，也均独立遇到了 $B, AB, \dots, A^{n-1}B$ 满秩这一条件。但真正将其提炼为“能控性—能观性—对偶原理—规范分解”整套系统结构基础理论框架的，是 Kálmán。</p>
+
+      <p>回到第 1.2 节发生零极点对消的二阶耦合算例，其状态矩阵 $A = \begin{pmatrix} -1 & 0 \\ -2 & 1 \end{pmatrix}$ 具有特征值 $\lambda_1 = -1$ 与 $\lambda_2 = +1$，输入矩阵为 $B = \begin{pmatrix} 1 \\ 1 \end{pmatrix}$。直接按式 (6) 计算其能控性矩阵：</p>
+
+      <div class="eq-block">$$
+\mathcal{C} = \begin{bmatrix} B & AB \end{bmatrix} = \begin{pmatrix} 1 & -1 \\ 1 & -1 \end{pmatrix}.
+$$</div>
+
+      <p>由于 $\mathcal{C}$ 的两列成比例，矩阵秩 $\mathrm{rank}(\mathcal{C}) = 1 < 2$：外部控制输入 $u(t)$ 所能激励的状态子空间仅限于稳定特征向量 $[1,\ 1]^T$ 方向，完全无法触及特征值为 $\lambda_2 = +1$ 的不稳定方向 $[0,\ 1]^T$，代数秩判据 (7) 无需作任何频域约分便一步暴露出黑箱传递函数漏掉的内部失控模态。</p>
+
+      <h3 class="subsection-heading">1.4 能观性秩判据与能控–能观对偶原理</h3>
+
+      <p>与执行器能否驱动内部状态相平行，Kálmán 提出了第二个基本结构问题，即<strong>状态能观性</strong>：在有限观测时段 $[0, t_1]$ 内已知外部控制输入 $u(t)$ 并记录下边界传感器输出轨迹 $y(t)$，能否由此唯一反推出系统未知的初始内部状态 $x(0) = x_0$？一旦 $x_0$ 唯一确定，代入式 (2) 即可重构此后任意时刻的全部内部状态。</p>
+
+      <p>将状态全解式 (2) 代入输出方程 (1b)，把所有已知控制输入引起的响应移至等号左端，定义净零输入输出信号：</p>
+
+      <div class="eq-block">$$
+\bar{y}(t) := y(t) - D u(t) - C\int_0^t e^{A(t-\tau)}B u(\tau)\,d\tau.
+$$</div>
+
+      <p>扣除已知输入后，未知初态 $x_0$ 满足线性观测方程：</p>
+
+      <div class="eq-block">$$
+\bar{y}(t) = C e^{At} x_0. \tag{8}
+$$</div>
+
+      <p>要由整个观测时段 $[0, t_1]$ 上的实测曲线 $\bar{y}(t)$ 显式反推出有限维初态 $x_0 \in \mathbb{R}^n$，自然出发点是寻找使模型预测曲线 $C e^{At} x_0$ 与实测曲线 $\bar{y}(t)$ 贴合度最高的最小二乘解。构造 $[0, t_1]$ 上的拟合误差平方积分：</p>
+
+      <div class="eq-block">$$
+J(x_0) := \int_0^{t_1} \lVert \bar{y}(t) - C e^{At} x_0 \rVert^2\,dt.
+$$</div>
+
+      <p>对 $J(x_0)$ 关于 $x_0$ 求梯度并令其为零：</p>
+
+      <div class="eq-block">$$
+\frac{\partial J}{\partial x_0} = -2\int_0^{t_1} e^{A^T t} C^T \bigl(\bar{y}(t) - C e^{At} x_0\bigr)\,dt = 0.
+$$</div>
+
+      <p>移项整理，即自然导出关于未知初态 $x_0$ 的 $n$ 维正规方程：</p>
+
+      <div class="eq-block">$$
+\int_0^{t_1} e^{A^T t} C^T \bar{y}(t)\,dt = \left(\int_0^{t_1} e^{A^T t} C^T C e^{At}\,dt\right) x_0 = W_o(t_1) x_0, \tag{9}
+$$</div>
+
+      <p>其中对称矩阵 $W_o(t_1)$ 称为<strong>能观性 Gram 矩阵</strong>：</p>
+
+      <div class="eq-block">$$
+W_o(t_1) := \int_0^{t_1} e^{A^T t} C^T C e^{At}\,dt.
+$$</div>
+
+      <p>只要 $W_o(t_1)$ 可逆，直接由式 (9) 即可写出初态的显式重构公式：</p>
+
+      <div class="eq-block">$$
+x_0 = W_o^{-1}(t_1)\int_0^{t_1} e^{A^T t} C^T \bar{y}(t)\,dt.
+$$</div>
+
+      <p>接下来检验这一反演何时唯一存在，以及上述积分构造是否丢失了信息。在物理上，若存在两个不同的初始状态 $x_0^{(1)} \ne x_0^{(2)}$ 在 $[0, t_1]$ 上产生完全相同的传感器曲线，则两式相减可知，其非零差值 $q := x_0^{(1)} - x_0^{(2)} \ne 0$ 满足 $C e^{At} q \equiv 0$，即该差值在传感器眼中完全隐身，导致 $x_0$ 与 $x_0 + q$ 无法区分。另一方面，对任意非零向量 $q \ne 0$ 计算二次型：</p>
+
+      <div class="eq-block">$$
+q^T W_o(t_1) q = \int_0^{t_1} \lVert C e^{At} q \rVert^2\,dt \ge 0.
+$$</div>
+
+      <p>因为被积函数是平方项，该积分天然非负，且当且仅当被积函数在整个观测时段处处为零、即 $C e^{At} q \equiv 0$ 时才等于零。因此，“不存在使传感器读数恒为零的非零差值 $q \ne 0$”严格等价于对一切 $q \ne 0$ 均有 $q^T W_o(t_1) q > 0$（即 $W_o(t_1)$ 严格正定，从而必然可逆）。这既表明最小二乘积分没有损失任何可观测信息，也确立了能观性的 Gram 判据。</p>
+
+      <p>为避免工程中直接计算矩阵指数积分 $W_o(t_1)$，下面将连续时间恒等条件 $C e^{At} q \equiv 0$ 严格化为纯代数方程组，分必要性与充分性两步证明：</p>
+
+      <p>一方面，若 $C e^{At} q \equiv 0$ 在 $[0, t_1]$ 上恒成立，则其对时间 $t$ 的任意 $k$ 阶导数亦恒为零：</p>
+
+      <div class="eq-block">$$
+\frac{d^k}{dt^k}\bigl(C e^{At} q\bigr) = C A^k e^{At} q \equiv 0.
+$$</div>
+
+      <p>在 $t = 0$ 处取值并代入 $e^{A\cdot 0} = I_n$，即得前 $n$ 阶导数约束：</p>
+
+      <div class="eq-block">$$
+C q = 0, \qquad CA q = 0, \qquad \dots, \qquad CA^{n-1}q = 0.
+$$</div>
+
+      <p>另一方面，由第 1.3 节基于 Cayley–Hamilton 定理导出的矩阵指数有限项折叠式 $e^{At} = \sum_{j=0}^{n-1} \varphi_j(t) A^j$，在两边分别左乘 $C$、右乘 $q$ 可得：</p>
+
+      <div class="eq-block">$$
+C e^{At} q = \sum_{j=0}^{n-1} \varphi_j(t)\bigl(C A^j q\bigr).
+$$</div>
+
+      <p>由此可见，只要上述前 $n$ 个代数方程 $C A^j q = 0$（$j = 0, \dots, n-1$）同时成立，右端求和项便逐项归零，从而在整段观测区间上严格保证 $C e^{At} q \equiv 0$。两者由此双向等价。将这 $n$ 组矩阵行块自上而下叠放，定义 $np \times n$ 维<strong>能观性矩阵</strong> $\mathcal{O}$：</p>
+
+      <div class="eq-block">$$
+\mathcal{O} := \begin{bmatrix} C \\ CA \\ CA^2 \\ \vdots \\ CA^{n-1} \end{bmatrix}. \tag{10}
+$$</div>
+
+      <p>在物理上，$\mathcal{O}$ 的首块 $C$ 代表传感器直接测量的瞬时状态投影，后续各块 $CA, \dots, CA^{n-1}$ 则代表通过对传感器输出连续求时间导数、借助内部动力学耦合 $A$ 逐阶暴露出的隐藏状态分量。无观测盲区的条件 $C e^{At} q \equiv 0$ 仅有零解，至此完全等价于齐次线性方程组 $\mathcal{O} q = 0$ 仅有零解 $q = 0$。依据线性代数基本结论，这要求 $\mathcal{O}$ 的 $n$ 个列向量线性无关、即独立有效方程数达到状态维数 $n$。由此得到线性定常系统 $(A, C)$ 完全能观的充要代数条件——Kálmán 能观性秩判据：</p>
+
+      <div class="eq-block">$$
+\mathrm{rank}(\mathcal{O}) = n. \tag{11}
+$$</div>
+
+      <p>以一维匀速直线运动质点为例检验判据 (11) 的物理指向。取状态分量为位置 $x_1$ 与速度 $x_2$，自由运动方程为 $\dot{x}_1 = x_2$、$\dot{x}_2 = 0$，对应二阶状态矩阵：</p>
+
+      <div class="eq-block">$$
+A = \begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}.
+$$</div>
+
+      <p>若配置位置传感器测量 $y = x_1$，则观测矩阵为 $C_1 = \begin{pmatrix} 1 & 0 \end{pmatrix}$，一阶求导项为 $C_1 A = \begin{pmatrix} 0 & 1 \end{pmatrix}$，相应能观性矩阵为：</p>
+
+      <div class="eq-block">$$
+\mathcal{O}_1 = \begin{bmatrix} C_1 \\ C_1 A \end{bmatrix} = \begin{pmatrix} 1 & 0 \\ 0 & 1 \end{pmatrix}.
+$$</div>
+
+      <p>此时 $\mathrm{rank}(\mathcal{O}_1) = 2$，$\mathcal{O}_1 q = 0$ 仅有零解 $q = 0$：直接测量给出位置 $x_1$，位置的时间变化率唯一暴露速度 $x_2$，初态完全能观。反之，若仅配置速度传感器测量 $y = x_2$，则 $C_2 = \begin{pmatrix} 0 & 1 \end{pmatrix}$，一阶求导项退化为零行向量 $C_2 A = \begin{pmatrix} 0 & 0 \end{pmatrix}$，相应能观性矩阵降秩为：</p>
+
+      <div class="eq-block">$$
+\mathcal{O}_2 = \begin{bmatrix} C_2 \\ C_2 A \end{bmatrix} = \begin{pmatrix} 0 & 1 \\ 0 & 0 \end{pmatrix}.
+$$</div>
+
+      <p>此时 $\mathrm{rank}(\mathcal{O}_2) = 1 < 2$，齐次方程 $\mathcal{O}_2 q = 0$ 仅约束速度偏差 $q_2 = 0$，而放任位置偏差 $q_1$ 取任意非零实数，解出非零盲区子空间 $q = [q_1,\ 0]^T$（$q_1 \ne 0$）：两质点只要初速度相同而初始出发位置相差 $q_1$，速度传感器记录的读数曲线便完全重合，初始位置在纯速度测量下永久不可观测。</p>
+
+      <p>最后对式 (10) 的能观性矩阵整体取转置，利用矩阵乘积转置反序律 $(CA^k)^T = (A^T)^k C^T$，竖直叠放的行块自动展开为水平拼接形式：</p>
+
+      <div class="eq-block">$$
+\mathcal{O}^T = \begin{bmatrix} C^T & A^T C^T & (A^T)^2 C^T & \cdots & (A^T)^{n-1} C^T \end{bmatrix}. \tag{12}
+$$</div>
+
+      <p>将式 (12) 与式 (6) 逐项对照可以看到，$\mathcal{O}^T$ 在代数结构上恰好就是把 $(A, B)$ 替换为 $(A^T, C^T)$ 后构造出的能控性矩阵；由于矩阵转置不改变独立行与独立列的个数，即 $\mathrm{rank}(\mathcal{O}) = \mathrm{rank}(\mathcal{O}^T)$，Kálmán 由此确立了现代系统科学的<strong>对偶原理</strong>：<strong>系统 </strong><strong>$(A, C)$</strong><strong> 完全能观，当且仅当其对偶系统 </strong><strong>$(A^T, C^T)$</strong><strong> 完全能控</strong>。这一精确对偶不仅表明“由输入向内部注入驱动”与“由内部向输出暴露信息”共享同一套几何结构，更使状态反馈闭环矩阵 $A - BK$ 与状态估计误差矩阵 $(A - LC)^T = A^T - C^T L^T$ 呈现完全同构的代数形式，直接揭示出设计最优反馈控制律与设计最优状态滤波器在数学上互为镜像。</p>
+    </section>
+
+    <section class="paper-section" id="s2">
+      <h2 class="section-heading">
+        <span class="section-num">§ 2</span>
+        <span class="section-title">随机状态空间与 Kálmán 最优滤波推导</span>
+      </h2>
+
+      <h3 class="subsection-heading">2.1 带噪离散状态空间与先验一步预测</h3>
+
+      <p>第 1 节确立了受控物理系统的确定性骨架：要实施多变量状态反馈调控，控制器必须掌握系统当前的全部内部状态 $x(t)$；然而在飞行器、化工反应釜与地下工程结构等实际对象中，内部状态维数 $n$ 远大于边界传感器所能直接测量的输出维数 $p$。在理想无噪声条件下，第 1.4 节通过整段观测曲线的最小二乘拟合反演出了初态 $x_0$。但一旦跨入真实运行环境，两项理想前提同时瓦解：其一，物理系统内部时刻承受未建模气动力、流量脉动或环境微振等随机过程扰动，单凭初始状态已无法决定后续演化轨迹；其二，边界传感器读数不可避免地混杂随机电子测量噪声。如何在系统运行过程中，从残缺且带噪的边界测量流中<strong>逐拍、在线重构内部真实状态</strong>，成为现代状态空间控制能否落地的分水岭。</p>
+
+      <p>俯瞰两百余年的状态估计发展史，这一问题经历了三次范式跨越。最早的源头是 1795 年 Gauss 为由带噪天文望远镜读数推算小行星轨道而创立的最小二乘法——第 1.4 节的初态拟合误差积分正是这种静态批处理思想的直接延续。第二次跨越发生在二战期间，受防空火控雷达从强杂波中实时追踪飞机轨迹的需求推动，Kolmogorov 与 Wiener (1949) 将静态参数拟合推广至连续随机时间序列的最优统计滤波。然而，Wiener 滤波仍被困在第 1.1 节所述的<strong>外部输入–输出频域黑箱范式</strong>之中，留下两道难以逾越的工程障碍。一方面是无限历史存储与批处理瓶颈：黑箱范式不引入产生信号的内部动力学方程，没有“状态”充当过去历史的浓缩记忆载体，只能依赖外部信号的自相关函数或功率谱列写 Wiener–Hopf 积分方程，每到达一拍新测量都必须调取过去全部历史观测序列重新积分加权；面对 20 世纪 50 年代末早期机载与星载数字计算机极度受限的内存与算力，这种必须“记住全部过去”的算法根本无法装机实时运行。另一方面是统计平稳与单变量限制：频域谱分解要求信号与噪声的统计特性不随时间改变，面对火箭发射起动、轨道机动变轨等时变非平稳暂态过程，或多传感器、多执行器强耦合系统时难以求解，亦无法从理论上直接判定滤波器的渐近稳定性。</p>
+
+      <p>1960 年，Kálmán 在打通状态空间与能控–能观对偶原理之后发表 <em>A New Approach to Linear Filtering and Prediction Problems</em> (Kálmán, 1960b)，完成了第三次跨越，将统计滤波彻底拉回时域状态空间，发表次年即被 NASA Ames 研究中心引入阿波罗登月飞船导航系统。Kálmán 没有去修补频域积分方程，而是从根源上重塑了滤波架构：他先以无记忆白噪声驱动的内部状态空间方程取代外部信号相关函数，让当前时刻的状态估计与误差协方差矩阵完整浓缩过去全部观测的有效信息，历史测量数据用完即弃，一举切断了对无限历史记忆的依赖；进而在数字计算机内部嵌入一台与真实受控对象同构的动力学镜像模型，新测量到达前先驱动镜像模型按物理规律向前推演一步得到<strong>先验预测</strong>，新测量到达后只提取实测读数偏离镜像预期输出的差值——即<strong>观测新息</strong>——按待定权重反馈拉回状态轨迹以完成<strong>后验修正</strong>；最后依据第 1.4 节的对偶原理同步递推误差协方差矩阵来动态权衡过程漂移与传感器噪声，使最优滤波增益的求解与最优反馈控制器的设计在代数上互为镜像。整个推导无需预先假定噪声服从高斯分布，仅凭噪声的均值与协方差两项低阶统计矩，即可给出所有线性估计器中的最优递推解；当随机扰动进一步服从高斯分布时，该线性递推自动升级为一切线性与非线性估计器中的全局最优解。</p>
+
+      <p>沿此架构，衔接第 1.2 节的零阶保持离散化模型，设离散采样时刻指标为 $k = 0, 1, 2, \dots$，受随机扰动驱动的离散时间线性状态空间系统写为定常矩阵形式（若系统时变，将各常数矩阵加上当拍下标即可，下述单步推导完全不变）：</p>
+
+      <div class="eq-block">$$
+x_k = F x_{k-1} + B_d u_{k-1} + w_{k-1}, \tag{13a}
+$$</div>
+
+      <div class="eq-block">$$
+y_k = H x_k + v_k, \tag{13b}
+$$</div>
+
+      <p>其中 $F$ 为一步状态转移矩阵，$B_d$ 为已知离散控制输入矩阵，$H$ 为传感器观测矩阵；过程噪声序列 $\{w_k\}$ 与测量噪声序列 $\{v_k\}$ 的均值皆为零，满足 $\mathbb{E}[w_k] = 0$ 与 $\mathbb{E}[v_k] = 0$，且不同时刻互不相关，其方差结构分别由离散过程噪声协方差矩阵 $Q$ 与观测噪声协方差矩阵 $R$ 刻画：</p>
+
+      <div class="eq-block">$$
+\mathbb{E}\!\left[w_k w_j^T\right] = Q\,\delta_{kj}, \tag{14a}
+$$</div>
+
+      <div class="eq-block">$$
+\mathbb{E}\!\left[v_k v_j^T\right] = R\,\delta_{kj}, \tag{14b}
+$$</div>
+
+      <div class="eq-block">$$
+\mathbb{E}\!\left[w_k v_j^T\right] = 0. \tag{14c}
+$$</div>
+
+      <p>进入递推推导前，先将上述矩阵统计符号的物理与代数含义逐一厘清：</p>
+
+      <p>第一，<strong>白噪声与 Kronecker 符号 </strong><strong>$\delta_{kj}$</strong>。指标函数 $\delta_{kj}$ 定义为：</p>
+
+      <div class="eq-block">$$
+\delta_{kj} := \begin{cases} 1, & k = j, \\ 0, & k \ne j. \end{cases}
+$$</div>
+
+      <p>式 (14a)–(14b) 把两层统计信息浓缩在同一行内：当 $k = j$ 时 $\delta_{kk} = 1$，$\mathbb{E}[w_k w_k^T] = Q$ 与 $\mathbb{E}[v_k v_k^T] = R$ 分别度量单步过程扰动与单次传感器噪声的强弱；当 $k \ne j$ 时 $\delta_{kj} = 0$，$\mathbb{E}[w_k w_j^T] = 0$ 表明前后不同拍的随机冲击毫无记忆关联。这类无记忆纯随机序列在所有频率上具有平坦功率谱，类比包含各频率可见光的白光而称为<strong>白噪声</strong>；式 (14c) 则表明物理对象承受的外部过程扰动与传感器芯片内部的电子测量噪声互不相关。</p>
+
+      <p>第二，<strong>误差协方差矩阵 </strong><strong>$P$</strong><strong> 与迹算子 </strong><strong>$\mathrm{tr}(P)$</strong>。对任意零均值 $n$ 维估计误差列向量 $e = [e_1, e_2, \dots, e_n]^T$，将列向量 $e$ 右乘其转置行向量 $e^T$ 构成 $n \times n$ 外积方阵，再逐元素取数学期望，即定义<strong>误差协方差矩阵</strong>：</p>
+
+      <div class="eq-block">$$
+P := \mathbb{E}\!\left[e e^T\right].
+$$</div>
+
+      <p>以含位置误差 $e_1$ 与速度误差 $e_2$ 的二维系统为例展开：</p>
+
+      <div class="eq-block">$$
+P = \mathbb{E}\!\left[\begin{pmatrix} e_1 \\ e_2 \end{pmatrix}\begin{pmatrix} e_1 & e_2 \end{pmatrix}\right] = \begin{pmatrix} \mathbb{E}[e_1^2] & \mathbb{E}[e_1 e_2] \\ \mathbb{E}[e_2 e_1] & \mathbb{E}[e_2^2] \end{pmatrix}.
+$$</div>
+
+      <p>可以看到，$P$ 的主对角线元素恰好是各状态分量的均方误差，非对角线元素则记录不同状态误差之间的耦合相关性——正是依靠非对角线相关性，后续传感器即便只测到位置 $x_1$，也能顺带修正未直接测量的速度 $x_2$。将方阵主对角元素相加的<strong>迹算子</strong> $\mathrm{tr}(P)$ 恰好给出系统各分量的总均方估计误差：</p>
+
+      <div class="eq-block">$$
+\mathrm{tr}(P) := \sum_{i=1}^n \mathbb{E}[e_i^2] = \mathbb{E}\!\left[e^T e\right] = \mathbb{E}\!\left[\lVert e\rVert^2\right].
+$$</div>
+
+      <p>第三，<strong>协方差矩阵的半正定（</strong><strong>$\succeq 0$</strong><strong>）与严格正定（</strong><strong>$\succ 0$</strong><strong>）</strong>。在一维标量情形下，误差方差 $\mathbb{E}[e^2] \ge 0$ 天然非负，而真实传感器必有热噪声，其噪声方差严格大于零，从而在后续计算权重分母“模型方差 $+$ 传感器方差”时永远严格大于零、不会出现除以零。推广到多维矩阵时，一张 $n \times n$ 数表无法直接与零比大小，于是任取一组不全为零的权重向量 $z = [z_1, \dots, z_n]^T \in \mathbb{R}^n$，将各分量误差线性加权合成一个普通标量 $z^T e$（由于标量的转置等于自身，有 $z^T e = e^T z$），再对这个标量的平方取数学期望：</p>
+
+      <div class="eq-block">$$
+0 \le \mathbb{E}\!\left[(z^T e)^2\right] = \mathbb{E}\!\left[(z^T e)(e^T z)\right] = z^T \mathbb{E}\!\left[e e^T\right] z = z^T P z.
+$$</div>
+
+      <p>这表明不管取何种权重组合 $z$，合成误差的方差 $z^T P z$ 永远大于等于零，即协方差矩阵天然<strong>对称半正定</strong>，记作 $P \succeq 0$（符号 $\succeq 0$ 即矩阵版的 $\ge 0$）。过程噪声协方差同理满足 $Q \succeq 0$，之所以允许取等号，是因为环境扰动可能只直接冲击部分状态（如阵风直接改变速度而瞬时位移无跳变）。反之，对多通道传感器的测量噪声 $v_k$，现实中各物理传感通道皆带独立热噪声，无论按何种非零权重 $z \ne 0$ 对各路读数作加减组合，合成噪声方差都严格大于零而不可能相互抵消为绝对无噪声，即满足 $z^T R z > 0$；因此测量噪声协方差矩阵<strong>严格正定</strong>，记作 $R \succ 0$（矩阵版的 $> 0$），这直接保证后续求最优增益时分母矩阵满秩可逆。</p>
+
+      <p>在此基础上，为消除双下标的视觉冗余，统一采用上标 <strong>$-$</strong> 表示<strong>测量到达前的先验量</strong>、上标 <strong>$+$</strong> 表示<strong>融合测量后的后验量</strong>。Kálmán 滤波的每一拍递推即由先验预测（$-$）与后验修正（$+$）两步交替组成。设在上一拍 $k-1$ 结束时，已融合截至 $y_{k-1}$ 的全部历史观测，得到无偏后验状态估计 $\hat{x}_{k-1}^+$，其后验估计误差 $e_{k-1}^+ := x_{k-1} - \hat{x}_{k-1}^+$ 满足 $\mathbb{E}[e_{k-1}^+] = 0$，对应的后验误差协方差矩阵为 $P_{k-1}^+ := \mathbb{E}[e_{k-1}^+(e_{k-1}^+)^T]$。</p>
+
+      <p>在第 $k$ 拍新传感器读数 $y_k$ 尚未到达的第一阶段，计算机驱动内置物理镜像按式 (13a) 向前推演一步。因未来过程白噪声均值为零 $\mathbb{E}[w_{k-1}] = 0$，最优无偏推演即以零代替未知的 $w_{k-1}$，给出<strong>先验预测状态</strong> $\hat{x}_k^-$：</p>
+
+      <div class="eq-block">$$
+\hat{x}_k^- = F \hat{x}_{k-1}^+ + B_d u_{k-1}. \tag{15}
+$$</div>
+
+      <p>用真实状态方程 (13a) 减去先验预测式 (15)，确定性控制项 $B_d u_{k-1}$ 精确抵消，得到先验预测误差 $e_k^- := x_k - \hat{x}_k^-$ 的一步传播式：</p>
+
+      <div class="eq-block">$$
+e_k^- = F e_{k-1}^+ + w_{k-1}.
+$$</div>
+
+      <p>计算此时的<strong>先验误差协方差矩阵</strong> $P_k^- := \mathbb{E}[e_k^-(e_k^-)^T]$。由于上一拍后验误差 $e_{k-1}^+$ 仅依赖 $k-1$ 及更早时刻的历史，而 $w_{k-1}$ 是区间 $[k-1, k]$ 内新注入的无记忆白噪声冲击，两者统计不相关，交叉项 $\mathbb{E}[e_{k-1}^+ w_{k-1}^T] = 0$，结合 $\mathbb{E}[w_{k-1}w_{k-1}^T] = Q$ 即得<strong>先验协方差推进方程</strong>：</p>
+
+      <div class="eq-block">$$
+P_k^- = F P_{k-1}^+ F^T + Q. \tag{16}
+$$</div>
+
+      <p>式 (16) 刻画了无观测信息接入时状态不确定性的开环传播：上一拍的误差协方差 $P_{k-1}^+$ 一方面随内部动力学矩阵 $F$ 传播形变，另一方面因外部过程扰动 $Q \succeq 0$ 的持续注入而不可避免地向外膨胀。</p>
+
+      <h3 class="subsection-heading">2.2 观测新息修正、Joseph 协方差与最优增益推导</h3>
+
+      <p>进入第 $k$ 拍的第二阶段，边界传感器传回最新带噪读数 $y_k$。将实测读数 $y_k$ 与内置镜像根据先验状态算出的预期读数 $H \hat{x}_k^-$ 作差，定义<strong>观测新息</strong> $\tilde{y}_k$：</p>
+
+      <div class="eq-block">$$
+\tilde{y}_k := y_k - H \hat{x}_k^-.
+$$</div>
+
+      <p>若 $\tilde{y}_k = 0$，说明实测值与先验预期完全吻合，未带来任何意外信息；唯有非零差值 $\tilde{y}_k$ 才真正携带了校准内部状态所需的新增外部信息。引入待定增益矩阵 $K_k \in \mathbb{R}^{n\times p}$，将观测新息线性反馈叠加至先验预测之上，构造<strong>后验状态估计</strong> $\hat{x}_k^+$：</p>
+
+      <div class="eq-block">$$
+\hat{x}_k^+ = \hat{x}_k^- + K_k\big(y_k - H\hat{x}_k^-\big). \tag{17}
+$$</div>
+
+      <p>为看清增益矩阵 $K_k$ 面临的物理矛盾，将真实测量方程 (13b) $y_k = H x_k + v_k$ 代入式 (17)，并用真实状态 $x_k$ 减去式 (17)，计算修正后的后验估计误差 $e_k^+ := x_k - \hat{x}_k^+$：</p>
+
+      <div class="eq-block">$$
+e_k^+ = x_k - \hat{x}_k^- - K_k\big(H x_k + v_k - H\hat{x}_k^-\big).
+$$</div>
+
+      <p>将 $x_k - \hat{x}_k^-$ 写回先验误差 $e_k^-$ 并合并同类项，得到后验误差分解式：</p>
+
+      <div class="eq-block">$$
+e_k^+ = (I_n - K_k H)e_k^- - K_k v_k. \tag{18}
+$$</div>
+
+      <p>式 (18) 对任意选取的增益 $K_k$ 均成立；因 $\mathbb{E}[e_k^-] = 0$ 且 $\mathbb{E}[v_k] = 0$，后验估计自动保持无偏 $\mathbb{E}[e_k^+] = 0$。同时，式 (18) 右端两项直观揭示了滤波器面临的<strong>双重噪声拉锯</strong>：若过分信赖内部物理模型而令 $K_k \to 0$，虽能挡住传感器测量噪声 $-K_k v_k$，但动力学内部累积的先验漂移误差 $e_k^-$ 几乎得不到消除；反之，若过分采信当次传感器读数而使 $K_k H \to I_n$，虽能抹平先验漂移误差，却会把当拍传感器电子白噪声通过 $-K_k v_k$ 直接放大并灌入状态估计。最优滤波的核心任务，正是在每一步寻找唯一的平衡增益 $K_k$，使这两项合成的总均方误差达到最小。下面无需借助矩阵微积分求导公式，仅凭初等代数配方法即可直接锁定最优解。</p>
+
+      <p>首先计算后验误差协方差矩阵 $P_k^+ := \mathbb{E}[e_k^+(e_k^+)^T]$。由于当拍传感器电子噪声 $v_k$ 与测量到达前的先验误差 $e_k^-$ 彼此独立，交叉期望 $\mathbb{E}[e_k^- v_k^T] = 0$，结合 $\mathbb{E}[v_k v_k^T] = R$，对式 (18) 取外积期望即得对任意增益 $K_k$ 均成立的 <strong>Joseph 协方差公式</strong>：</p>
+
+      <div class="eq-block">$$
+P_k^+ = (I_n - K_k H) P_k^- (I_n - K_k H)^T + K_k R K_k^T. \tag{19}
+$$</div>
+
+      <p>将式 (19) 右端括号展开，按不含 $K_k$ 的常数项、$K_k$ 的一次项与 $K_k$ 的二次项依次整理：</p>
+
+      <div class="eq-block">$$
+P_k^+ = P_k^- - K_k H P_k^- - P_k^- H^T K_k^T + K_k\big(H P_k^- H^T + R\big)K_k^T.
+$$</div>
+
+      <p>记上式二次项括号内的矩阵为<strong>观测新息协方差矩阵</strong> $S_k$：</p>
+
+      <div class="eq-block">$$
+S_k := H P_k^- H^T + R.
+$$</div>
+
+      <p>由于 $P_k^- \succeq 0$ 保证 $H P_k^- H^T \succeq 0$，而测量噪声协方差满足 $R \succ 0$，一个半正定项与一个严格正定项相加必然对称严格正定，满足 $S_k = S_k^T \succ 0$，从而保证 $S_k^{-1}$ 永远存在。仿照标量二次函数的平方配方式：</p>
+
+      <div class="eq-block">$$
+a K^2 - 2 b K = a\left(K - \frac{b}{a}\right)^2 - \frac{b^2}{a},
+$$</div>
+
+      <p>围绕矩阵二次项 $K_k S_k K_k^T$ 对待定增益 $K_k$ 完成矩阵平方配方：</p>
+
+      <div class="eq-block">$$
+P_k^+ = P_k^- - P_k^- H^T S_k^{-1} H P_k^- + \big(K_k - P_k^- H^T S_k^{-1}\big) S_k \big(K_k - P_k^- H^T S_k^{-1}\big)^T. \tag{20}
+$$</div>
+
+      <details class="deriv-toggle">
+        <summary>展开查看：矩阵配方式 (20) 的逐项展开核验</summary>
+        <div class="deriv-body">
+      <p>在式 (20) 右端第三项中，记 $M := P_k^- H^T S_k^{-1}$，利用对称性 $(P_k^-)^T = P_k^-$ 与 $(S_k^{-1})^T = S_k^{-1}$，有 $M^T = S_k^{-1} H P_k^-$。顾及矩阵乘法的非交换性，将乘积 $(K_k - M) S_k (K_k^T - M^T)$ 按分配律展开为四项：</p>
+
+      <div class="eq-block">$$
+(K_k - M) S_k (K_k^T - M^T) = K_k S_k K_k^T - K_k S_k M^T - M S_k K_k^T + M S_k M^T.
+$$</div>
+
+      <p>将 $M$ 与 $M^T$ 代入后三项，利用 $S_k S_k^{-1} = I_p$ 约去中间的逆矩阵：</p>
+
+      <div class="eq-block">$$
+-K_k S_k M^T = -K_k S_k \big(S_k^{-1} H P_k^-\big) = -K_k H P_k^-,
+$$</div>
+
+      <div class="eq-block">$$
+-M S_k K_k^T = -\big(P_k^- H^T S_k^{-1}\big) S_k K_k^T = -P_k^- H^T K_k^T,
+$$</div>
+
+      <div class="eq-block">$$
++M S_k M^T = +\big(P_k^- H^T S_k^{-1}\big) S_k \big(S_k^{-1} H P_k^-\big) = +P_k^- H^T S_k^{-1} H P_k^-.
+$$</div>
+
+      <p>末项 $+P_k^- H^T S_k^{-1} H P_k^-$ 与式 (20) 右端预先减去的第二项 $-P_k^- H^T S_k^{-1} H P_k^-$ 正负精确抵消，其余各项完整还原为式 (19) 的展开式。</p>
+        </div>
+      </details>
+
+      <p>现在审视待极小化的总均方误差目标函数：</p>
+
+      <div class="eq-block">$$
+\mathbb{E}\!\left[\lVert x_k - \hat{x}_k^+\rVert^2\right] = \mathrm{tr}\big(P_k^+\big).
+$$</div>
+
+      <p>在配方式 (20) 右端的三项中，前两项完全不含待定矩阵 $K_k$；唯有第三项依赖于偏差矩阵 $\Delta K := K_k - P_k^- H^T S_k^{-1}$，具有二次结构 $\Delta K\, S_k\, \Delta K^T$。因为 $S_k \succ 0$，对任意非零偏差 $\Delta K \ne 0$ 均有 $\Delta K\, S_k\, \Delta K^T \succeq 0$ 且其迹 $\mathrm{tr}(\Delta K\, S_k\, \Delta K^T) > 0$；<strong>唯独令 </strong><strong>$\Delta K = 0$</strong><strong> 时，该附加误差项在所有状态方向上同时归零</strong>。由此一步锁定唯一最优的 <strong>Kálmán 滤波增益矩阵</strong>：</p>
+
+      <div class="eq-block">$$
+K_k = P_k^- H^T S_k^{-1} = P_k^- H^T \big(H P_k^- H^T + R\big)^{-1}. \tag{21}
+$$</div>
+
+      <p>将最优增益式 (21) 代回配方式 (20)，右端第三项消去，第二项中的 $P_k^- H^T S_k^{-1}$ 替换为 $K_k$，即得最优滤波下的<strong>后验协方差更新方程</strong>：</p>
+
+      <div class="eq-block">$$
+P_k^+ = P_k^- - K_k H P_k^- = (I_n - K_k H)P_k^-. \tag{22}
+$$</div>
+
+      <p>对比式 (21) 与式 (22)，可以看到滤波器随不确定度自动调节权重的物理机制：当传感器极为精密、测量噪声 $R \to 0$ 时，若 $H$ 可逆则 $K_k \to H^{-1}$，代入式 (17) 得 $\hat{x}_k^+ \to H^{-1}y_k$，滤波器充分采信实测读数并大幅压缩协方差；反之，当传感器噪声剧烈 $R \to \infty$ 或先验状态已经高度确定 $P_k^- \to 0$ 时，增益 $K_k \to 0$，滤波器自动屏蔽失真的外部测量，转而信赖内置物理模型预测 $\hat{x}_k^-$。至此，先验预测式 (15)–(16) 与后验更新式 (21)、(17)、(22) 首尾闭合成五步有限维递推，数字计算机无需保留任何历史测量序列，仅需在内存中滚动更新一个 $n$ 维状态向量与一个 $n \times n$ 协方差矩阵，彻底化解了 Wiener 滤波的维数与存储死结。</p>
+
+      <h3 class="subsection-heading">2.3 连续时间 Kálmán–Bucy 滤波与 Riccati 信息耗散方程</h3>
+
+      <p>离散滤波算法为数字计算机实时控制扫清了障碍，但连续介质力学、热力学与物理守恒律均建立在连续时间微分方程之上。离散理论发表一年后，Kálmán 与 Bucy (1961) 在 <em>New Results in Linear Filtering and Prediction Theory</em> 中令离散采样步长 $\Delta t \to 0$，将递推代数平滑过渡为连续微分系统，完成了离散采样信息流与连续物理动力学的统一。</p>
+
+      <p>考虑连续时间线性随机状态空间系统：</p>
+
+      <div class="eq-block">$$
+\frac{dx(t)}{dt} = A x(t) + B u(t) + G w(t), \tag{23a}
+$$</div>
+
+      <div class="eq-block">$$
+y(t) = C x(t) + v(t), \tag{23b}
+$$</div>
+
+      <p>其中 $G$ 为过程噪声耦合矩阵；为使连续时间随机积分与 Brown 运动即 Wiener 过程严格相容，此处引入互不相关的零均值连续 Gauss 白噪声过程 $w(t)$ 与 $v(t)$，其连续时间自相关函数由 Dirac $\delta$ 函数与连续功率谱强度矩阵 $Q_c \succeq 0$、$R_c \succ 0$ 给出：</p>
+
+      <div class="eq-block">$$
+\mathbb{E}\!\left[w(t)w^T(\tau)\right] = Q_c\,\delta(t-\tau), \qquad \mathbb{E}\!\left[v(t)v^T(\tau)\right] = R_c\,\delta(t-\tau).
+$$</div>
+
+      <p>在微小采样窗口 $\Delta t$ 上对连续系统式 (23) 作一阶 Euler 离散近似，确定性矩阵与第 2.1 节离散模型式 (13) 的对应关系依次为 $F = I_n + A\,\Delta t$、$B_d = B\,\Delta t$ 与 $H = C$；而离散过程噪声协方差 $Q$ 与离散观测噪声协方差 $R$ 则呈现一乘一除的相反步长缩放律：</p>
+
+      <div class="eq-block">$$
+Q = G Q_c G^T \Delta t,
+$$</div>
+
+      <div class="eq-block">$$
+R = \frac{R_c}{\Delta t}.
+$$</div>
+
+      <p>这一相反缩放律植根于两类噪声截然不同的物理作用方式：过程白噪声 $G w(t)$ 在时间步 $\Delta t$ 内经动力学积分累积为随机游走增量，其累积方差随时间步长 $\Delta t$ 线性增长；反之，离散采样读数 $y_k$ 等效于连续带噪信号 $y(t)$ 在采样窗口 $\Delta t$ 内的时间平均，窗口 $\Delta t$ 越短，高频测量白噪声相互抵消的平均平滑效应越弱，单次采样值的等效方差便按 $1/\Delta t$ 成反比发散。</p>
+
+      <p>将 $H = C$ 与 $R = R_c / \Delta t$ 代入离散最优增益式 (21) 并按 $\Delta t$ 展开至一阶项：</p>
+
+      <div class="eq-block">$$
+K_k = P(t) C^T \left(C P(t) C^T + \frac{R_c}{\Delta t}\right)^{-1} = P(t) C^T R_c^{-1}\Delta t + O\big((\Delta t)^2\big).
+$$</div>
+
+      <p>离散增益 $K_k$ 随步长 $\Delta t$ 呈一阶小量，据此定义单位时间内的连续滤波增益率 $K(t) := \lim_{\Delta t\to 0} \frac{K_k}{\Delta t}$，立得 <strong>Kálmán–Bucy 连续最优增益</strong>：</p>
+
+      <div class="eq-block">$$
+K(t) = P(t) C^T R_c^{-1}. \tag{24}
+$$</div>
+
+      <p>将 $F = I_n + A\,\Delta t$、$B_d = B\,\Delta t$ 与 $K_k = K(t)\,\Delta t$ 一并代入离散状态更新式 (15) 与式 (17)，合并一步增量、两边同除以 $\Delta t$ 并令 $\Delta t \to 0$，即导出 <strong>Kálmán–Bucy 状态估计微分方程</strong>：</p>
+
+      <div class="eq-block">$$
+\frac{d\hat{x}(t)}{dt} = A\hat{x}(t) + B u(t) + K(t)\big(y(t) - C\hat{x}(t)\big). \tag{25}
+$$</div>
+
+      <p>同样地，将离散先验协方差推进式 (16) 代入后验更新式 (22)，合成单步 $\Delta t$ 内的完整协方差演化并保留至 $\Delta t$ 的一阶项：</p>
+
+      <div class="eq-block">$$
+P(t+\Delta t) = (I_n + A\,\Delta t) P(t) (I_n + A^T\Delta t) + G Q_c G^T \Delta t - P(t) C^T R_c^{-1} C P(t)\,\Delta t + O\big((\Delta t)^2\big).
+$$</div>
+
+      <p>将右端首项按乘积展开至一阶项：</p>
+
+      <div class="eq-block">$$
+(I_n + A\,\Delta t) P(t) (I_n + A^T\Delta t) = P(t) + \big(A P(t) + P(t) A^T\big)\Delta t + O\big((\Delta t)^2\big),
+$$</div>
+
+      <p>代回上式后移项减去 $P(t)$，两边同除以 $\Delta t$ 并取 $\Delta t \to 0$ 极限，即导出<strong>连续时间矩阵微分 Riccati 方程</strong>：</p>
+
+      <div class="eq-block">$$
+\frac{dP(t)}{dt} = A P(t) + P(t) A^T + G Q_c G^T - P(t) C^T R_c^{-1} C P(t). \tag{26}
+$$</div>
+
+      <p>站在开放系统物质流、能量流与信息流耦合的高度俯瞰式 (26)，该方程实质上是一条严格的<strong>状态不确定度收支平衡律</strong>：右端前两项 $A P + P A^T$ 表征受控系统自身动力学模态对既有不确定度的自然拉伸、旋转或耗散；第三项 $+G Q_c G^T \succeq 0$ 为环境噪声注入源项，表征外部未受控扰动向系统内部持续注入的不确定度增长率；第四项二次半负定项 $-P C^T R_c^{-1} C P \preceq 0$ 则为边界观测信息抽离汇项，表征边界传感器持续采集外部观测信息流对内部状态不确定度的压缩与耗散。遥相呼应第 1.3–1.4 节的结构判据与对偶原理，式 (26) 在代数形式上恰与线性二次型最优调节器 LQR 的矩阵 Riccati 方程互为转置对偶；当噪声激励对 $(A, G Q_c^{1/2})$ 能控且观测对 $(A, C)$ 能观时，环境噪声注入与传感器信息抽离在 $t \to \infty$ 时达成动态平衡 $\frac{dP}{dt} = 0$，误差协方差收敛至唯一严格正定稳态解。这一“内部涨落产源被边界信息流通量持续抽离而维持非平衡稳态”的收支结构，与热力学姊妹篇中开放系统依靠负边界熵流 $d_e S < 0$ 抵消内部正熵产生 $d_i S > 0$ 以维持非平衡定态的机制严格同构，亦为 Mitter 与 Newton (2005) 建立非线性随机滤波与非平衡统计力学自由能变分对偶铺平了道路。</p>
+    </section>
+
+    <section class="paper-section" id="s3">
+      <h2 class="section-heading">
+        <span class="section-num">§ 3</span>
+        <span class="section-title">开放耗散动力系统的储能函数与边界供给率不等式</span>
+      </h2>
+
+      <h3 class="subsection-heading">3.1 开放耗散系统的储能函数与供给率不等式</h3>
+
+      <p>Kálmán 建立的状态空间理论与最优滤波理论拓展了多变量系统的调控与观测能力，但式 (1) 与式 (23) 中的输入 $u(t)$ 和输出 $y(t)$ 仍被视作抽象的纯数学信号：在控制框图上，一根有向箭头仅传递数值读数而不承载物理功率，单独一根单向信号线亦违背真实物理子系统之间作用力必伴随反作用力、电流必伴随端电压的双向能量交互本性。</p>
+
+      <p>在真实物理元件中，外部输入与边界输出往往成对构成功率共轭端口。例如对于受外力 $F$ 驱动的弹簧–质量–粘壶阻尼振子，若选外力为端口输入 $u = F$、质块运动速度为端口输出 $y = \dot{q}$，则输入与输出的乘积 $u y = F\dot{q}$ 量纲为 $\mathrm{N\cdot m/s = W}$，恰为外界每秒向振子注入的机械功率；对于二端无源 RLC 电路网络，若选端口电流为输入 $u = I$、端口端电压为输出 $y = U_e$，则乘积 $u y = I U_e$ 量纲为 $\mathrm{A\cdot V = W}$，恰为外部电源每秒向电路注入的电功率。在这两类物理系统中，内部储存总机械能或总电磁能的变化率恒等于外部端口注入功率减去粘壶摩擦或电阻焦耳发热耗散掉的不可逆功率。</p>
+
+      <p>为将现代状态空间控制理论与能量守恒定律及不可逆耗散非负定律统一起来，Willems (1972a, 1972b) 在两篇奠基长文 <em>Dissipative Dynamical Systems</em> 中针对一般非线性开放受控动力系统：</p>
+
+      <div class="eq-block">$$
+\frac{dx(t)}{dt} = f\big(x(t), u(t)\big), \tag{27a}
+$$</div>
+
+      <div class="eq-block">$$
+y(t) = h\big(x(t), u(t)\big), \tag{27b}
+$$</div>
+
+      <p>引入了两个核心物理泛函：其一是仅依赖于当前内部状态 $x$ 的非负标量<strong>储能函数</strong> $V(x) \ge 0$，通常取平衡参考态处最小储能 $V(0) = 0$，用以表征系统内部当前储存的广义可用能量；其二是仅依赖于边界端口瞬时输入与输出的实值<strong>供给率函数</strong> $w(u, y) \in \mathbb{R}$，用以表征单位时间内外部环境通过边界端口向系统净输入的广义功率。若对任意时间区间 $t_1 \ge t_0$、任意初态 $x(t_0)$ 及任意外部输入驱动轨迹 $u(t)$，系统沿式 (27) 演化均恒满足如下积分<strong>耗散不等式</strong>，则称该开放系统关于供给率 $w(u,y)$ 是耗散的：</p>
+
+      <div class="eq-block">$$
+V\big(x(t_1)\big) - V\big(x(t_0)\big) \le \int_{t_0}^{t_1} w\big(u(t), y(t)\big)\,dt. \tag{28}
+$$</div>
+
+      <p>式 (28) 的物理含义在于：在任意时间段 $[t_0, t_1]$ 内，开放系统内部储存能量的净增量绝不可能超过同一时段内外部环境穿过边界端口向其累计供给的总能量；系统内部可以因摩擦、电阻或化学弛豫而单向销毁可用机械能或电磁能并转化为热耗散，却绝无可能凭空创造能量。</p>
+
+      <p>当储能函数 $V(x)$ 连续可微时，将式 (28) 两端同除以正时间步长 $t_1 - t_0 > 0$ 并令 $t_1 \to t_0^+$ 取瞬时极限，定义差值 $d(x,u) := w\big(u, h(x,u)\big) - \frac{dV(x)}{dt}$ 为系统内部瞬时<strong>耗散率函数</strong>，积分不等式 (28) 随即化为微分形式的能量收支平衡与耗散不等式：</p>
+
+      <div class="eq-block">$$
+\frac{dV(x)}{dt} = \left(\frac{\partial V(x)}{\partial x}\right)^T f(x,u) = w(u,y) - d(x,u) \le w(u,y), \tag{29a}
+$$</div>
+
+      <div class="eq-block">$$
+d(x,u) \ge 0. \tag{29b}
+$$</div>
+
+      <p>将式 (29) 与热力学姊妹篇第 4.1 节的开放系统总熵收支式 $\frac{dS}{dt} = \frac{d_e S}{dt} + \frac{d_i S}{dt}$ 且 $\frac{d_i S}{dt} \ge 0$ 并置对照，两者的物理同构性十分清晰：对于浸没在恒温环境 $T_0$ 中的等温开放物理系统，系统内部可做功的 Helmholtz 可用自由能 $F = U - T_0 S$ 随时间的变化率恰为外部做功功率减去环境温度乘内部不可逆熵产生率 $T_0\frac{d_i S}{dt} \ge 0$；取自由能 $F$ 为储能函数 $V(x)$、外部输入功功率为供给率 $w(u,y)$，内部不可逆熵产耗散功率 $T_0 \int \sigma\,dV \ge 0$ 正是式 (29) 中的非负耗散率 $d(x,u) \ge 0$。</p>
+
+      <h3 class="subsection-heading">3.2 可用储能构造、无源性判据与互联网络稳定性</h3>
+
+      <p>面对一个给定的非线性动力系统 (27)，微分方程本身仅给出状态向量场 $f(x,u)$ 与输出映射 $h(x,u)$，并未事先写明储能函数 $V(x)$ 的显式解析式。为从数学上严格判定系统是否存在满足式 (28) 的储能函数，Willems (1972a) 受热力学最大可提取功思想启发，从输入–输出变分优化角度构造了<strong>可用储能函数</strong> $V_a(x_0)$：将系统置于初态 $x(0) = x_0$，由于 $w(u,y)$ 表征外界向系统输入的功率，负值 $-w(u,y)$ 即表征系统向外界输出的功率；在一切有限时长 $T \ge 0$ 内遍历各种可能的外部控制操作 $u(t)$ 从系统端口向外抽取能量，将系统最多能向外界吐出的总净能量上确界定义为 $V_a(x_0)$：</p>
+
+      <div class="eq-block">$$
+V_a(x_0) := \sup_{T \ge 0,\, u(\cdot)} \left[-\int_0^T w\big(u(t), y(t)\big)\,dt\right]. \tag{30}
+$$</div>
+
+      <p>由于在式 (30) 中总可以取零时长 $T = 0$ 使积分为零，上确界天然满足非负性 $V_a(x_0) \ge 0$。Willems 严格证明了如下充要存在性定理：<strong>开放动力系统 (27) 关于供给率 </strong><strong>$w(u,y)$</strong><strong> 是耗散的，当且仅当从任意有限初态 </strong><strong>$x_0$</strong><strong> 出发可抽取的可用储能均有限，即 </strong><strong>$V_a(x_0) < \infty$</strong>。物理上这等价于系统不能充当从有限初态源源不断向外输出无限能量的永动机；且一旦 $V_a(x) < \infty$，$V_a(x)$ 自身即构成一个合法的储能函数，并成为该系统所有合法储能函数的紧致下界，即对任意合法储能函数 $V(x)$ 恒有 $0 \le V_a(x) \le V(x)$。</p>
+
+      <p>通过为供给率 $w(u,y)$ 赋予两类代表性的代数形式，Willems 耗散不等式将非线性物理无源性、频域正实引理与现代鲁棒控制的扰动抑制理论统一纳入同一数学框架。</p>
+
+      <p>第一类形式是<strong>无源性与 KYP 正实引理</strong>。当输入 $u \in \mathbb{R}^m$ 与输出 $y \in \mathbb{R}^m$ 为维数相等的功率共轭端口变量对，如力与速度、电压与电流或压差与体积流量时，供给率取双线性端口内积：</p>
+
+      <div class="eq-block">$$
+w(u,y) = u^T y. \tag{31a}
+$$</div>
+
+      <p>存在非负储能函数 $V(x) \ge 0$ 使 $\frac{dV}{dt} \le u^T y$ 成立的系统称为<strong>无源系统</strong>。将这一微分无源不等式应用于无直接馈通 $D = 0$ 的线性定常状态空间系统 (1)，取对称正定矩阵 $P = P^T \succ 0$ 构造二次型储能函数 $V(x) = \frac{1}{2}x^T P x$，代入式 (29a) 展开 $\frac{dV}{dt} - u^T y \le 0$：</p>
+
+      <div class="eq-block">$$
+\frac{1}{2}\big[(Ax + Bu)^T P x + x^T P (Ax + Bu)\big] - u^T C x = \frac{1}{2}x^T(A^T P + P A)x + u^T(B^T P - C)x \le 0.
+$$</div>
+
+      <p>要使上式对任意内部状态 $x \in \mathbb{R}^n$ 和任意无界外部输入 $u \in \mathbb{R}^m$ 恒非正，需考察关于 $u$ 呈线性的第二项：倘若系数矩阵 $B^T P - C \ne 0$，只需固定一个使 $(B^T P - C)x \ne 0$ 的状态 $x$ 并将输入 $u$ 沿同方向无限放大，左端便会趋于 $+\infty$ 而破坏不等式。因此 $u$ 的线性系数矩阵必须恒为零，同时剩余关于 $x$ 的二次型必须半负定，由此直接导出经典的 <strong>Kalman–Yakubovich–Popov（KYP）正实引理</strong>（Popov 1962; Yakubovich 1962; Kálmán 1963; Willems 1972b）：</p>
+
+      <div class="eq-block">$$
+A^T P + P A \preceq 0,
+$$</div>
+
+      <div class="eq-block">$$
+P B = C^T.
+$$</div>
+
+      <p>第二类形式是<strong>有限 </strong><strong>$L_2$</strong><strong> 能量增益与鲁棒扰动抑制</strong>。在飞行器抗阵风或结构精密减振等鲁棒控制问题中，常以平方可积信号空间 $L_2$ 中的时间平方积分 $\int_0^{t_1}\lVert u(t)\rVert^2 dt$ 度量信号携带的总能量。将 $u$ 视作外部干扰输入、$y$ 视作待抑制的性能误差输出，选取带增益上界常数 $\gamma > 0$ 的二次能量差型供给率：</p>
+
+      <div class="eq-block">$$
+w(u,y) = \gamma^2 \lVert u\rVert^2 - \lVert y\rVert^2. \tag{31b}
+$$</div>
+
+      <p>将式 (31b) 代入积分耗散不等式 (28)，从静止零初态 $x(0) = 0$ 且 $V(0) = 0$ 出发，利用终态储能非负性 $V(x(t_1)) \ge 0$ 移项即得：</p>
+
+      <div class="eq-block">$$
+\int_0^{t_1}\lVert y(t)\rVert^2 dt \le \gamma^2 \int_0^{t_1}\lVert u(t)\rVert^2 dt.
+$$</div>
+
+      <p>上式表明任何有限能量外部干扰激起的输出误差总能量至多不超过输入干扰总能量的 $\gamma^2$ 倍，即系统的 $L_2$ 能量增益不超过 $\gamma$；在线性频域理论中该条件等价于传递函数最大幅值即 $H_\infty$ 范数不超过 $\gamma$，直接构成了现代非线性 $H_\infty$ 鲁棒控制的时域公理基础。</p>
+
+      <p>更为关键的是，无源耗散不等式天然具备<strong>模块化网络互联稳定性</strong>。设一个多物理场工程网络由 $N$ 个无源子系统拼接而成，第 $i$ 个子系统具有储能函数 $V_i(x_i) \ge 0$ 并满足 $\frac{dV_i}{dt} \le u_i^T y_i$，各子系统之间通过 Newton 第三定律作用–反作用节点、电路 Kirchhoff 节点或标准负反馈回路 $u_1 = -y_2,\ u_2 = y_1$ 等无损物理交汇结构耦合。由于理想互联节点自身既不产生能量也不消耗能量，各子系统边界端口功率代数和恒为零 $\sum_{i=1}^N u_i^T y_i = 0$。将全体子系统的储能直接相加定义网络总能量 $V_{\mathrm{tot}}(x) := \sum_{i=1}^N V_i(x_i) \ge 0$，沿互联系统轨迹求时间导数立即得到：</p>
+
+      <div class="eq-block">$$
+\frac{dV_{\mathrm{tot}}(x)}{dt} = \sum_{i=1}^N \frac{dV_i(x_i)}{dt} \le \sum_{i=1}^N u_i^T y_i = 0. \tag{32}
+$$</div>
+
+      <p>式 (32) 表明，无论单个无源子系统内部具有多强的非线性，只要它们按功率守恒拓扑互联，各子系统物理储能之和 $V_{\mathrm{tot}}(x)$ 就自动充当整个大型耦合网络的全局 <strong>Lyapunov 稳定函数</strong>（Lyapunov 1892），从根本上免去了针对高维巨系统盲目试凑 Lyapunov 函数的数学难题。</p>
+    </section>
+
+    <section class="paper-section" id="s4">
+      <h2 class="section-heading">
+        <span class="section-num">§ 4</span>
+        <span class="section-title">端口哈密顿系统与内部守恒–耗散结构分解</span>
+      </h2>
+
+      <h3 class="subsection-heading">4.1 端口哈密顿系统的状态与共轭端口方程</h3>
+
+      <p>回顾 Willems 耗散不等式 (29) 可以发现，它虽然在系统外边界上确立了严密的能量收支约束 $\frac{dV}{dt} = w(u,y) - d(x,u) \le w(u,y)$，但系统内部的动力学方程 $\dot{x} = f(x,u)$ 依然写成一团未经拆解的通用非线性向量场：在 $f(x,u)$ 内部，哪些项代表动能与弹性势能转化、电场能与磁场能振荡等完全可逆的无损功率路由，哪些项代表粘性摩擦、电阻发热或传热弛豫等单向不可逆的能量耗散，在向量场 $f(x,u)$ 的代数结构中并未显式分离。</p>
+
+      <p>20 世纪 90 年代初，Maschke 与 van der Schaft (1992) 在论文 <em>Port-Controlled Hamiltonian Systems: Modelling Origins and System Theoretic Properties</em> 中将分析力学的几何 Hamilton 辛结构与 Poisson 结构、Paynter (1961) 多领域物理键合图的功率共轭端口思想以及 Willems 耗散系统理论融为一体，提出了输入–状态–输出<strong>端口哈密顿系统</strong>（PHS），随后由 van der Schaft (2000) 与 Ortega 等 (2002) 系统发展为现代物理建模与非线性控制的主流框架。</p>
+
+      <p>设开放物理系统的内部状态变量为广延能量状态向量 $x(t) \in \mathbb{R}^n$，如力学中的广义位移与广义动量、电磁学中的电荷与磁链，或连续介质空间离散后的局部质量、动量与熵；系统储存的物理总能量由下有界的光滑 Hamilton 函数 $H(x) \in \mathbb{R}$ 刻画，其对状态向量的梯度列向量 $\frac{\partial H(x)}{\partial x} \in \mathbb{R}^n$ 则代表与广延状态共轭的强度势或广义驱动力，对应弹性恢复力、运动速度、电容电压或电感电流。端口哈密顿系统的标准动力学与共轭端口输出方程定义为：</p>
+
+      <div class="eq-block">$$
+\frac{dx(t)}{dt} = \big[J(x) - R(x)\big]\frac{\partial H(x)}{\partial x} + g(x)u(t), \tag{33a}
+$$</div>
+
+      <div class="eq-block">$$
+y(t) = g^T(x)\frac{\partial H(x)}{\partial x}, \tag{33b}
+$$</div>
+
+      <p>其中耦合外部输入 $u(t) \in \mathbb{R}^m$ 的端口矩阵 $g(x) \in \mathbb{R}^{n\times m}$ 同时以自身转置 $g^T(x)$ 唯一规定了共轭端口输出 $y(t) \in \mathbb{R}^m$；刻画系统内部拓扑互联与物理阻尼的两个 $n \times n$ 状态相关结构矩阵 $J(x)$ 与 $R(x)$，则分别严格满足<strong>反对称性</strong>与<strong>对称半正定性</strong>公理：</p>
+
+      <div class="eq-block">$$
+J^T(x) = -J(x), \tag{34a}
+$$</div>
+
+      <div class="eq-block">$$
+R^T(x) = R(x) \succeq 0. \tag{34b}
+$$</div>
+
+      <p>对照式 (34b) 可见，阻尼耗散矩阵 $R(x)$ 的对称半正定约束 $R^T(x) = R(x) \succeq 0$，正是热力学姊妹篇第 2 节证明的 <strong>Onsager 倒易对称关系</strong> $L_{ij} = L_{ji}$ 与热力学第二定律熵产非负性在有限维状态空间中的精确代数体现。</p>
+
+      <h3 class="subsection-heading">4.2 反对称守恒路由、正定耗散与互联封闭性证明</h3>
+
+      <p>凭借式 (33) 与式 (34) 的显式几何分解，仅用多元复合函数链式求导与矩阵转置运算即可逐步导出端口哈密顿系统的能量收支定律。首先对系统总能量 $H(x(t))$ 沿状态轨迹求关于时间 $t$ 的全导数：</p>
+
+      <div class="eq-block">$$
+\frac{dH(x)}{dt} = \left(\frac{\partial H(x)}{\partial x}\right)^T \frac{dx(t)}{dt}.
+$$</div>
+
+      <p>将状态演化方程式 (33a) 代入上式右端，按乘法分配律拆开为三项标量之和：</p>
+
+      <div class="eq-block">$$
+\frac{dH(x)}{dt} = \left(\frac{\partial H(x)}{\partial x}\right)^T J(x)\frac{\partial H(x)}{\partial x} - \left(\frac{\partial H(x)}{\partial x}\right)^T R(x)\frac{\partial H(x)}{\partial x} + \left(\frac{\partial H(x)}{\partial x}\right)^T g(x)u(t). \tag{35}
+$$</div>
+
+      <p>下面依次计算式 (35) 右端的三项功率贡献。先看第一项内部可逆守恒功率路由项：由于二次型 $\alpha := \left(\frac{\partial H}{\partial x}\right)^T J(x)\frac{\partial H}{\partial x}$ 是一个 $1 \times 1$ 的实标量，任何实标量转置后仍等于其自身，即 $\alpha = \alpha^T$。对其应用矩阵乘积转置反序律 $(ABC)^T = C^T B^T A^T$，并代入式 (34a) 的反对称条件 $J^T(x) = -J(x)$：</p>
+
+      <div class="eq-block">$$
+\left(\frac{\partial H(x)}{\partial x}\right)^T J(x)\frac{\partial H(x)}{\partial x} = \left[\left(\frac{\partial H(x)}{\partial x}\right)^T J(x)\frac{\partial H(x)}{\partial x}\right]^T = \left(\frac{\partial H(x)}{\partial x}\right)^T J^T(x)\frac{\partial H(x)}{\partial x} = -\left(\frac{\partial H(x)}{\partial x}\right)^T J(x)\frac{\partial H(x)}{\partial x}.
+$$</div>
+
+      <p>一个等于其自身相反数的实数必然为零，因此在状态空间的一切点 $x$ 上，反对称矩阵 $J(x)$ 贡献的净能量变化率恒等归零：</p>
+
+      <div class="eq-block">$$
+\left(\frac{\partial H(x)}{\partial x}\right)^T J(x)\frac{\partial H(x)}{\partial x} \equiv 0. \tag{36}
+$$</div>
+
+      <p>式 (36) 揭示了反对称结构算子 $J(x)$ 的纯粹物理职责：作为经典 Hamilton 正则辛矩阵与广义 Dirac 互联结构的矩阵表示，$J(x)$ 仅在系统内部不同储能自由度之间执行<strong>完全可逆的无损功率搬运与形态转换</strong>，本身绝不产生或耗散总能量，这与热力学姊妹篇第 3.3 节局域熵平衡推导中可逆静压体积功 $\mp \frac{p}{T}\nabla\cdot\mathbf{v}$ 正负精确抵消的物理机制完全一致。</p>
+
+      <p>再看式 (35) 右端第三项外部边界端口输入功率项与第二项内部阻尼耗散项：对端口输出定义式 (33b) $y = g^T(x)\frac{\partial H}{\partial x}$ 两边取转置得 $y^T = \left(\frac{\partial H}{\partial x}\right)^T g(x)$，代入第三项即化为标准双线性端口功率内积：</p>
+
+      <div class="eq-block">$$
+\left(\frac{\partial H(x)}{\partial x}\right)^T g(x)u(t) = y^T(t)u(t) = u^T(t)y(t).
+$$</div>
+
+      <p>同时由式 (34b) 对称半正定条件 $R(x) \succeq 0$ 可知，对任意能量梯度向量 $\frac{\partial H}{\partial x}$ 恒有非负二次耗散功率 $d(x) := \left(\frac{\partial H}{\partial x}\right)^T R(x)\frac{\partial H}{\partial x} \ge 0$。将以上三项结果一并代回式 (35)，即严格证出端口哈密顿系统内禀满足 Willems 无源能量收支方程与耗散不等式：</p>
+
+      <div class="eq-block">$$
+\frac{dH(x)}{dt} = u^T(t)y(t) - \left(\frac{\partial H(x)}{\partial x}\right)^T R(x)\frac{\partial H(x)}{\partial x} \le u^T(t)y(t). \tag{37}
+$$</div>
+
+      <p>若关闭外部输入令 $u(t) \equiv 0$，则 $\frac{dH(x)}{dt} = -\left(\frac{\partial H}{\partial x}\right)^T R(x)\frac{\partial H}{\partial x} \le 0$，系统物理总能量 $H(x)$ 单调不增，直接充当自治系统的天然 Lyapunov 函数；若同时关闭内部阻尼令 $R(x) \equiv 0$ 且 $u(t) \equiv 0$，则 $\frac{dH(x)}{dt} \equiv 0$，式 (33a) 精确退化为总能量严格守恒的经典分析力学 Hamilton 方程 $\dot{x} = J(x)\frac{\partial H}{\partial x}$。</p>
+
+      <p>将上述一般形式落实到受外力 $F$ 驱动、质量为 $m$、非线性弹性势能为 $U(q)$ 且粘性阻尼系数为 $c \ge 0$ 的单自由度机械振子：取位移与动量构成广延能量状态向量 $x = [q,\ p]^T$，总机械能为 $H(q,p) = \frac{p^2}{2m} + U(q)$，其能量梯度向量为 $\frac{\partial H}{\partial x} = \big[U'(q),\ \frac{p}{m}\big]^T$。Newton 第二定律 $\dot{q} = p/m$ 与 $\dot{p} = -U'(q) - c(p/m) + F$ 直接写成式 (33) 的端口哈密顿矩阵形式：</p>
+
+      <div class="eq-block">$$
+\begin{pmatrix} \dot{q} \\ \dot{p} \end{pmatrix} = \left[\begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix} - \begin{pmatrix} 0 & 0 \\ 0 & c \end{pmatrix}\right]\begin{pmatrix} U'(q) \\ p/m \end{pmatrix} + \begin{pmatrix} 0 \\ 1 \end{pmatrix} F,
+$$</div>
+
+      <div class="eq-block">$$
+y = \begin{pmatrix} 0 & 1 \end{pmatrix}\begin{pmatrix} U'(q) \\ p/m \end{pmatrix} = \frac{p}{m} = \dot{q},
+$$</div>
+
+      <p>其中反对称辛矩阵 $J = \begin{pmatrix} 0 & 1 \\ -1 & 0 \end{pmatrix}$ 在动能与弹性势能之间无损路由功率，半正定矩阵 $R = \begin{pmatrix} 0 & 0 \\ 0 & c \end{pmatrix}$ 产生瞬时粘性摩擦热耗散 $c(p/m)^2 = c\dot{q}^2 \ge 0$，端口矩阵 $g = [0,\ 1]^T$ 则自动将外力输入 $u = F$ 与质块速度输出 $y = \dot{q}$ 配对为机械输入功率 $u y = F\dot{q}$。</p>
+
+      <p>端口哈密顿结构在复杂系统建模与控制设计中还具备另一项关键代数性质，即<strong>功率守恒互联下的结构封闭性</strong>。设两个任意维数的端口哈密顿子系统 $(H_1, J_1, R_1, g_1)$ 与 $(H_2, J_2, R_2, g_2)$ 通过带外部参考端口 $(e_1, e_2)$ 的标准功率守恒负反馈关系 $u_1 = -y_2 + e_1$、$u_2 = y_1 + e_2$ 耦合互联。记复合系统总状态为 $x = [x_1^T,\ x_2^T]^T$、总能量为 $H(x) := H_1(x_1) + H_2(x_2)$，将 $y_2 = g_2^T \frac{\partial H_2}{\partial x_2}$ 与 $y_1 = g_1^T \frac{\partial H_1}{\partial x_1}$ 代入各自状态方程拼合后，复合系统无需任何近似即精确保持式 (33) 的端口哈密顿标准形式，其复合内部路由矩阵 $J_{\mathrm{tot}}(x)$ 与复合阻尼矩阵 $R_{\mathrm{tot}}(x)$ 分别为：</p>
+
+      <div class="eq-block">$$
+J_{\mathrm{tot}}(x) = \begin{pmatrix} J_1(x_1) & -g_1(x_1)g_2^T(x_2) \\ g_2(x_2)g_1^T(x_1) & J_2(x_2) \end{pmatrix} = -J_{\mathrm{tot}}^T(x),
+$$</div>
+
+      <div class="eq-block">$$
+R_{\mathrm{tot}}(x) = \begin{pmatrix} R_1(x_1) & 0 \\ 0 & R_2(x_2) \end{pmatrix} = R_{\mathrm{tot}}^T(x) \succeq 0.
+$$</div>
+
+      <p>非对角耦合块 $-g_1 g_2^T$ 与 $+g_2 g_1^T$ 转置后互为相反数，严格维持了 $J_{\mathrm{tot}}$ 的反对称性与 $R_{\mathrm{tot}}$ 的对称半正定性。正是这一代数封闭性，使端口哈密顿框架一方面能够模块化地将离散颗粒接触力学、多相孔隙渗流、电磁网络与基于分布式 Stokes–Dirac 结构的连续介质偏微分场无缝拼接为保物理结构的数值仿真程序，另一方面衍生出 Ortega 等 (2002) 提出的<strong>互联与阻尼配置无源控制</strong>（IDA-PBC）：控制器本身被设计为另一台虚拟端口哈密顿系统，通过反馈重塑闭环系统的目标能量曲面 $H_d(x)$、互联矩阵 $J_d(x)$ 与阻尼矩阵 $R_d(x)$，将期望的工作状态塑造为闭环物理能量的严格极小值点。</p>
+    </section>
+
+    <section class="paper-section" id="s5">
+      <h2 class="section-heading">
+        <span class="section-num">§ 5</span>
+        <span class="section-title">演进脉络与双源汇流评述</span>
+      </h2>
+
+      <p>回望从 Kálmán (1960a) 到 Maschke 与 van der Schaft (1992) 跨越三十余年的理论演进，受控开放系统动力学走过了一条从纯信号代数结构走向随机信息融合，再从外部边界能量不等式深入内部守恒与耗散几何分解的清晰阶梯：Kálmán (1960a) 以状态空间微分方程取代频域传递函数黑箱，借能控性、能观性秩判据与对偶原理厘清了外部执行器与边界传感器触达系统内部状态的代数边界；Kálmán (1960b) 与 Kálmán 和 Bucy (1961) 引入观测新息与 Riccati 协方差动力学，解决了随机噪声干扰下外部信息流如何实时削减内部状态不确定性；Willems (1972a, 1972b) 通过储能函数与边界功率供给率不等式，把抽象控制框图重新锚定在物理能量守恒与耗散定律之上；Maschke 与 van der Schaft (1992) 则最终在系统内部拆解出反对称可逆路由矩阵 $J(x)$、对称半正定不可逆耗散矩阵 $R(x)$ 与共轭边界端口 $g(x)$。</p>
+
+      <p>将本文梳理的受控开放系统与端口能量脉络与姊妹篇 <a href="./nonequilibrium-thermodynamics.html" style="color:var(--accent);text-decoration:underline;">《非平衡热力学：从倒易对称到耗散结构》</a> 的非平衡热力学脉络并置对照，两条曾长期平行发展的学科源头在核心数学结构上呈现出高度对称的对应关系：</p>
+
+      <div class="table-wrap"><table class="results-table">
+        <thead><tr><th>对比维度</th><th>非平衡热力学（姊妹篇）</th><th>受控开放系统（本文）</th></tr></thead>
+        <tbody>
+          <tr><td>基本状态载体</td><td>宏观广延量 $(u, v, c_k)$ 与涨落向量 $\alpha$</td><td>内部最小充分状态向量 $x(t) \in \mathbb{R}^n$</td></tr>
+          <tr><td>外部边界交互</td><td>边界热流、扩散流与熵流 $d_e S / dt$</td><td>执行器输入 $u(t)$、传感器输出 $y(t)$ 与供给率 $w(u,y)$</td></tr>
+          <tr><td>内部不可逆性</td><td>局域熵产生率 $\sigma = \sum_i J_i X_i \ge 0$</td><td>内部耗散功率 $d(x) = (\partial H/\partial x)^T R(x)(\partial H/\partial x) \ge 0$</td></tr>
+          <tr><td>宏观对称约束</td><td>Onsager 倒易对称关系 $L_{ij} = L_{ji}$</td><td>阻尼阵对称半正定 $R^T = R \succeq 0$ 与反对称互联 $J^T = -J$</td></tr>
+          <tr><td>不确定度平衡</td><td>熵流抵消内部熵产以维持非平衡定态</td><td>观测信息汇 $-P C^T R_c^{-1} C P$ 抵消噪声注入 $G Q_c G^T$</td></tr>
+          <tr><td>稳定性泛函</td><td>二阶超熵 Lyapunov 泛函 $\delta^2 S < 0$</td><td>物理总能量 / 储能函数 $H(x), V(x) \ge 0$</td></tr>
+        </tbody>
+      </table></div>
+
+      <p>进入 21 世纪后，这两条源头在随机热力学、非平衡统计物理与现代物理信息调控前沿实现了实质性合流——一方面由轨迹熵产生与信息反馈热力学揭示测量与调控的物理代价下界，另一方面借端口哈密顿与随机滤波的对偶框架支撑多物理场开放复杂工程网络的建模、辨识与主动调控。</p>
+    </section>
+
+    <section class="paper-section" id="s6">
+      <h2 class="section-heading">
+        <span class="section-num">文献</span>
+        <span class="section-title">参考文献</span>
+      </h2>
+
+      <ol class="ref-list">
+        <li>A. M. Lyapunov, <em>The General Problem of the Stability of Motion</em>, Kharkov Mathematical Society, Kharkov, 1892 (English translation: <em>Int. J. Control</em>, <strong>55</strong>(3), 531–773, 1992).</li>
+        <li>H. Nyquist, "Regeneration theory," <em>Bell Syst. Tech. J.</em>, <strong>11</strong>(1), 126–147, 1932.</li>
+        <li>H. W. Bode, <em>Network Analysis and Feedback Amplifier Design</em>, D. Van Nostrand, New York, 1945.</li>
+        <li>C. E. Shannon, "A mathematical theory of communication," <em>Bell Syst. Tech. J.</em>, <strong>27</strong>(3), 379–423; <strong>27</strong>(4), 623–656, 1948.</li>
+        <li>N. Wiener, <em>Cybernetics: Or Control and Communication in the Animal and the Machine</em>, MIT Press, Cambridge, MA, 1948.</li>
+        <li>N. Wiener, <em>Extrapolation, Interpolation, and Smoothing of Stationary Time Series</em>, MIT Press, Cambridge, MA, 1949.</li>
+        <li>R. Bellman, <em>Dynamic Programming</em>, Princeton University Press, Princeton, NJ, 1957.</li>
+        <li>R. E. Kálmán, "On the general theory of control systems," in <em>Proceedings of the First IFAC World Congress</em>, Moscow, Vol. 1, pp. 481–492, Butterworths, London, 1960a.</li>
+        <li>R. E. Kálmán, "A new approach to linear filtering and prediction problems," <em>Trans. ASME, J. Basic Eng.</em>, <strong>82</strong>(1), 35–45, 1960b.</li>
+        <li>R. E. Kálmán and R. S. Bucy, "New results in linear filtering and prediction theory," <em>Trans. ASME, J. Basic Eng.</em>, <strong>83</strong>(1), 95–108, 1961.</li>
+        <li>H. M. Paynter, <em>Analysis and Design of Engineering Systems</em>, MIT Press, Cambridge, MA, 1961.</li>
+        <li>V. M. Popov, "Absolute stability of nonlinear systems of automatic control," <em>Autom. Remote Control</em>, <strong>22</strong>(8), 857–875, 1962.</li>
+        <li>V. A. Yakubovich, "The solution of certain matrix inequalities in automatic control theory," <em>Soviet Math. Dokl.</em>, <strong>3</strong>, 620–623, 1962.</li>
+        <li>R. E. Kálmán, "Lyapunov functions for the problem of Lur'e in automatic control," <em>Proc. Natl. Acad. Sci. USA</em>, <strong>49</strong>(2), 201–205, 1963.</li>
+        <li>B. D. O. Anderson and J. B. Moore, <em>Linear Optimal Control</em>, Prentice-Hall, Englewood Cliffs, NJ, 1971.</li>
+        <li>J. C. Willems, "Dissipative dynamical systems, Part I: General theory," <em>Arch. Ration. Mech. Anal.</em>, <strong>45</strong>(5), 321–351, 1972a.</li>
+        <li>J. C. Willems, "Dissipative dynamical systems, Part II: Linear systems with quadratic supply rates," <em>Arch. Ration. Mech. Anal.</em>, <strong>45</strong>(5), 352–393, 1972b.</li>
+        <li>D. J. Hill and P. J. Moylan, "The stability of nonlinear dissipative systems," <em>IEEE Trans. Autom. Control</em>, <strong>21</strong>(5), 708–711, 1976.</li>
+        <li>B. M. Maschke and A. J. van der Schaft, "Port-controlled Hamiltonian systems: Modelling origins and system theoretic properties," <em>IFAC Proc. Vol.</em>, <strong>25</strong>(13), 359–365, 1992.</li>
+        <li>M. Grmela and H. C. Öttinger, "Dynamics and thermodynamics of complex fluids. I. Development of a general formalism," <em>Phys. Rev. E</em>, <strong>56</strong>(6), 6620–6632, 1997.</li>
+        <li>A. J. van der Schaft, <em>$L_2$</em><em>-Gain and Passivity Techniques in Nonlinear Control</em>, 2nd ed., Springer, London, 2000 (3rd ed., 2017).</li>
+        <li>R. Ortega, A. J. van der Schaft, B. Maschke, and G. Escobar, "Interconnection and damping assignment passivity-based control of port-controlled Hamiltonian systems," <em>Automatica</em>, <strong>38</strong>(4), 585–596, 2002.</li>
+        <li>S. K. Mitter and N. J. Newton, "A variational approach to nonlinear estimation," <em>SIAM J. Control Optim.</em>, <strong>42</strong>(5), 1813–1833, 2003; "Information and entropy flow in the Kalman–Bucy filter," <em>J. Stat. Phys.</em>, <strong>118</strong>(1–2), 145–176, 2005.</li>
+        <li>U. Seifert, "Entropy production along a stochastic trajectory and an integral fluctuation theorem," <em>Phys. Rev. Lett.</em>, <strong>95</strong>(4), 040602, 2005.</li>
+        <li>T. Sagawa and M. Ueda, "Generalized Jarzynski equality under nonequilibrium feedback control," <em>Phys. Rev. Lett.</em>, <strong>104</strong>(9), 090602, 2010.</li>
+        <li>A. J. van der Schaft and D. Jeltsema, "Port-Hamiltonian systems theory: An introductory overview," <em>Found. Trends Syst. Control</em>, <strong>1</strong>(2–3), 173–378, 2014.</li>
+      </ol>
+    </section>
+  </main>
+</div>
+
+<footer class="paper-footer">
+  <div class="footer-sig">
+    <div class="footer-avatar"></div>
+    <div>
+      <div class="footer-name">Jinpeng Xin</div>
+      <div class="footer-bio">同济大学 · 连续介质与多相系统建模</div>
+    </div>
+  </div>
+  <a href="../blog.html" class="footer-back">← 返回博客</a>
+</footer>
+
+<div class="lightbox-overlay" id="lightboxOverlay">
+  <button class="lightbox-close" id="lightboxClose">✕</button>
+  <img id="lightboxImg" src="" alt="">
+</div>
+
+<script>
+const bar = document.getElementById('readingProgress');
+window.addEventListener('scroll', () => {
+  const d = document.documentElement;
+  const denom = d.scrollHeight - d.clientHeight;
+  bar.style.width = (denom > 0 ? Math.min(d.scrollTop / denom * 100, 100) : 0) + '%';
+}, { passive: true });
+(function () {
+  const readSet = new Set();
+  const tocItems = document.querySelectorAll('.toc-item');
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const id = e.target.id;
+      tocItems.forEach(item => {
+        const t = item.dataset.target;
+        item.classList.toggle('active', t === id);
+        if (t !== id && readSet.has(t)) item.classList.add('read');
+      });
+      readSet.add(id);
+    });
+  }, { rootMargin: '-15% 0px -72% 0px' });
+  document.querySelectorAll('.paper-section').forEach(s => obs.observe(s));
+})();
+(function () {
+  const sweepObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const h = e.target.querySelector('.section-heading');
+      if (h && !h.classList.contains('swept')) setTimeout(() => h.classList.add('swept'), 60);
+    });
+  }, { threshold: 0.08 });
+  document.querySelectorAll('.paper-section').forEach(s => sweepObs.observe(s));
+})();
+(function () {
+  const overlay = document.getElementById('lightboxOverlay');
+  const img = document.getElementById('lightboxImg');
+  const closeBtn = document.getElementById('lightboxClose');
+  document.querySelectorAll('[data-zoom]').forEach(el => {
+    el.addEventListener('click', () => { img.src = el.dataset.zoom; overlay.classList.add('open'); });
+  });
+  function close() { overlay.classList.remove('open'); }
+  overlay?.addEventListener('click', close);
+  closeBtn?.addEventListener('click', e => { e.stopPropagation(); close(); });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
+</body>
+</html>
